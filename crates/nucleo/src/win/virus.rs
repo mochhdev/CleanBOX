@@ -93,9 +93,10 @@ fn entender(json: &str) -> Defensa {
 
 /// Pide a Microsoft Defender un análisis rápido, espera a que acabe y devuelve cuántas amenazas ha visto.
 /// Lo que encuentra lo aparta él, como siempre.
+/// Si Windows no confirma que ha terminado, es un fallo: nunca se da por limpio lo que no se ha mirado.
 pub fn analizar(limite: Duration) -> Result<u32, String> {
     const ORDEN: &str = "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; $i=(Get-Date).AddSeconds(-1); \
-Start-MpScan -ScanType QuickScan; @(Get-MpThreatDetection | Where-Object { $_.InitialDetectionTime -ge $i }).Count";
+Start-MpScan -ScanType QuickScan; if (-not ((Get-MpComputerStatus).QuickScanEndTime -ge $i)) { exit 1 }; @(Get-MpThreatDetection | Where-Object { $_.InitialDetectionTime -ge $i }).Count";
     if de_pruebas() {
         return Err("En las pruebas no se analiza el equipo.".into());
     }

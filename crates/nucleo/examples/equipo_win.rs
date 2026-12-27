@@ -125,8 +125,11 @@ fn main() {
 
     let t = Instant::now();
     println!("con fecha de uso: {}", v.iter().filter(|a| a.ultimo_uso.is_some()).count());
-    println!("análisis de Defender, un minuto como mucho: {:?}", virus::analizar(Duration::from_secs(60)));
-    println!("defensa: {:?} en {:?}", virus::estado(), t.elapsed());
+    let (t, r) = (Instant::now(), virus::analizar(Duration::from_secs(90)));
+    println!("análisis de Defender: {r:?} en {:?}", t.elapsed());
+    let e = virus::estado();
+    println!("defensa: {e:?} en {:?}", t.elapsed());
+    ok(r.is_err() || e.ultima.is_some(), "solo da por hecho un análisis que Windows confirma");
     println!("{}", if mal == 0 { "EQUIPO CORRECTO".into() } else { format!("{mal} fallos") });
     std::process::exit(mal.min(1));
 }
