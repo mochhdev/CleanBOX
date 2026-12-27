@@ -102,7 +102,16 @@ C de metal con un cubo de cristal, siempre en oscuro. `diseno/logo/generar.py` t
 
 ## Pendiente
 
-- Buscar actualizaciones en GitHub, cuando el proyecto esté subido. Va en Ajustes, en "Sobre CleanBOX". Habrá que cambiar el texto sobre internet.
+- Nada apuntado.
+
+## Publicar una versión
+
+1. Sube la versión en `app/src-tauri/Cargo.toml` y `tauri.conf.json`. `./construir.sh` crea el `.dmg`; el `.exe` lo crea GitHub al subir la rama `windows`.
+2. Firma los dos con `node firmar.mjs ARCHIVO` y pon la versión, la etiqueta y la firma en `versiones.json`.
+3. Prueba la actualización con `pruebas/actualizar_mac.sh PROGRAMA_DE_PRUEBA ARCHIVO.dmg`.
+4. Crea la versión en GitHub con esos mismos archivos y, **lo último**, sube `versiones.json` a `main`: ahí es donde miran las apps.
+
+`version.rs` solo instala lo que lleva esa firma. La clave está fuera del proyecto: si se pierde, nadie podrá actualizarse desde la app.
 
 ## Versión 1.0.0: el Mac, completo
 

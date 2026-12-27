@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/icono.png" width="120" alt=""></p>
 <h1 align="center">CleanBOX</h1>
 <p align="center">Mira qué ocupa espacio en tu Mac o en tu PC con Windows, entiende qué pasa si lo quitas y decide tú.</p>
-<p align="center"><a href="../../releases/latest"><b>Descargar para Mac</b></a> · <a href="https://github.com/mochhdev/CleanBOX/releases/tag/v1.1.1-prueba"><b>Descargar para Windows</b></a> (en pruebas)</p>
+<p align="center"><a href="../../releases/latest"><b>Descargar para Mac</b></a> · <a href="https://github.com/mochhdev/CleanBOX/releases/tag/v1.2.0-prueba"><b>Descargar para Windows</b></a> (en pruebas)</p>
 
 ![Resumen de CleanBOX con el espacio libre y dónde se puede ganar más](docs/captura.jpg)
 
@@ -16,7 +16,7 @@
 - **Time Machine**: las copias que macOS guarda en el propio disco, lo que ocupan y cuáles puedes borrar.
 - **Historial**: todo lo que has limpiado. Lo que CleanBOX mandó a la Papelera se puede devolver a su sitio mientras siga allí.
 
-**Nada se borra sin que lo confirmes.** No hay cuentas ni anuncios, y no envía datos: todo se queda en tu equipo.
+**Nada se borra sin que lo confirmes.** No hay cuentas ni anuncios, y no envía datos tuyos: todo se queda en tu equipo. Solo se conecta a GitHub para ver si hay una versión nueva, y se puede desactivar en Ajustes.
 
 ### Qué cambia en Windows
 
@@ -43,11 +43,11 @@ Hace falta un **Mac con chip Apple** (M1 o posterior). Está probada en macOS 27
 
 **Es una versión de prueba.** Hace falta un PC de 64 bits con Windows 10 u 11. Se ha probado de forma automática en un Windows de GitHub, pero todavía no en un PC de uso diario.
 
-1. Descarga el archivo `.exe` de la [versión para Windows](https://github.com/mochhdev/CleanBOX/releases/tag/v1.1.1-prueba) y ábrelo.
+1. Descarga el archivo `.exe` de la [versión para Windows](https://github.com/mochhdev/CleanBOX/releases/tag/v1.2.0-prueba) y ábrelo.
 2. Si sale «Windows protegió su PC», pulsa **Más información** y **Ejecutar de todas formas**. Sale porque la app no lleva una firma de pago.
 3. Sigue los pasos. Se instala solo para tu usuario y no pide permisos de administrador.
 
-Empieza por algo pequeño y con la Papelera de reciclaje. Hay una [guía para probarla paso a paso](https://github.com/mochhdev/CleanBOX/blob/windows/docs/PROBAR-WINDOWS.md).
+Empieza por algo pequeño y con la Papelera de reciclaje. Hay una [guía para probarla paso a paso](https://github.com/mochhdev/CleanBOX/blob/main/docs/PROBAR-WINDOWS.md).
 
 Descarga CleanBOX solo desde esta página, en Mac y en Windows.
 
@@ -83,9 +83,12 @@ El **Acceso total al disco** es opcional. Sirve para saber cuánto ocupa la Pape
 - **No sustituye a un antivirus.** En Mac solo reconoce lo que está en las reglas de Apple, y un virus nuevo puede no estar. No vigila en segundo plano ni mira dentro de archivos comprimidos. En Windows no busca virus: de eso se encarga tu antivirus.
 - No funciona cuando está cerrada.
 - No pide tu contraseña. Si algo la necesita, en Mac te lleva a Finder y en Windows lo pide el propio sistema.
-- Todavía no avisa de versiones nuevas.
 
 ## Actualizar
+
+Al abrirse, CleanBOX mira si hay una versión nueva y te ofrece **Actualizar**. También puedes buscarla en **Ajustes → Buscar versión nueva**. Antes de instalarla comprueba que lleva la firma de CleanBOX.
+
+Las versiones anteriores a la 1.2.0 todavía no lo hacen. Para actualizarlas, una sola vez:
 
 **Mac:** descarga el `.dmg` nuevo, cierra CleanBOX y arrástrala otra vez a **Applications**, aceptando reemplazarla. Se conservan los ajustes, el historial y los permisos.
 

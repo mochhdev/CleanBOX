@@ -1,0 +1,19 @@
+{
+  "mac": {
+    "version": "1.2.0",
+    "etiqueta": "v1.2.0",
+    "firma": "untrusted comment: CleanBOX\nRUTr4uYi7Zn5TMwxkb/79i7TouwI6CBlq53Xz6mqagCVgrvLyvtfO7UmOA34P0pYS+Ssd2ps0YRHpqKSF6a9RxJ6/Br7tCj9Lww=\ntrusted comment: archivo:CleanBOX_1.2.0_aarch64.dmg\nDrHUKBOBuzwYFyi7onWFBmNN1I6/Hn5qGuwBhoLorFBrJPT5m9LrQkAHp3RdJ9WBsSx546SBUZsZK2O+H34uDQ==\n",
+    "novedades": [
+      "Busca versiones nuevas y se actualiza desde la app"
+    ]
+  },
+  "windows": {
+    "version": "1.2.0",
+    "etiqueta": "v1.2.0-prueba",
+    "firma": "untrusted comment: CleanBOX\nRUTr4uYi7Zn5TJy2CJXAr4VetYIZJapusVc0Bs9qeKlsL2wY1U42NIijJHsp6MY0irV7pa+qrafURcHso6K6xkXNMo1/QUXXkwQ=\ntrusted comment: archivo:CleanBOX_1.2.0_x64-setup.exe\ncK8PrvWJVCTIQX5UYL8WSM/5s39mSn2DWGQPKYEKAV5ZTPVp+Wl0IjkR3V/jnJPMP7vB83rgip9Ob1gZGq3zDQ==\n",
+    "novedades": [
+      "Busca versiones nuevas y se actualiza desde la app",
+      "Mira todos los discos fijos del PC"
+    ]
+  }
+}
