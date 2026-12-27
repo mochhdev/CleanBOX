@@ -1,5 +1,6 @@
 //! iPhone por cable: leer la pantalla, decidir si se puede tocar y tocar.
 pub mod almacen;
+pub mod limpieza;
 pub mod pantalla;
 pub mod telefono;
 

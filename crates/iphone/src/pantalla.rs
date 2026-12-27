@@ -11,8 +11,6 @@ pub struct Elemento {
     pub padre: Option<usize>,
     pub boton: bool,
     pub activo: bool,
-    /// Quién es para el iPhone: proceso y número.
-    pub quien: Option<(i64, u64)>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -36,8 +34,18 @@ pub struct Paso {
     /// Textos exactos que identifican la pantalla.
     pub debe_haber: Vec<String>,
     pub boton: String,
-    /// El botón lleva detrás una cifra que cambia ("Borrar toda la caché 442,6 MB").
-    pub con_cifra: bool,
+    pub como: Como,
+}
+
+/// Cómo se reconoce el texto del botón.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub enum Como {
+    #[default]
+    Exacto,
+    /// Lleva detrás una cifra que cambia ("Borrar toda la caché 442,6 MB").
+    ConCifra,
+    /// Es la fila de una app en Almacenamiento: "TikTok, Último uso: hoy, 5,39 GB".
+    Fila,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -51,7 +59,13 @@ pub enum Parada {
     Apagado(String),
     Fuera(String),
     Tapado(String),
+    Moviendose,
     Conexion(String),
+    /// Se ha pulsado Parar.
+    Pedida,
+    /// El iPhone ha preguntado algo que no se conoce, y se ha cancelado.
+    OtraPregunta,
+    Otra(String),
 }
 
 impl fmt::Display for Parada {
@@ -66,6 +80,10 @@ impl fmt::Display for Parada {
             Parada::Apagado(b) => write!(f, "«{b}» está desactivado."),
             Parada::Fuera(b) => write!(f, "«{b}» queda fuera de la pantalla."),
             Parada::Tapado(b) => write!(f, "«{b}» está tapado."),
+            Parada::Moviendose => write!(f, "La pantalla del iPhone no se queda quieta."),
+            Parada::Pedida => write!(f, "Parado."),
+            Parada::OtraPregunta => write!(f, "El iPhone ha preguntado algo que no conozco y lo he cancelado."),
+            Parada::Otra(t) => write!(f, "{t}"),
             Parada::Conexion(e) => write!(f, "Se ha perdido la conexión con el iPhone: {e}"),
         }
     }
@@ -89,7 +107,7 @@ fn cifra(t: &str) -> bool {
 }
 
 impl Pantalla {
-    pub fn dentro_de(&self, mut i: usize, de: usize) -> bool {
+    fn dentro_de(&self, mut i: usize, de: usize) -> bool {
         // Con tope, por si la lista llega mal hecha y se muerde la cola.
         for _ in 0..self.elementos.len() {
             if i == de {
@@ -125,7 +143,11 @@ impl Pantalla {
         let nombre = limpio(&paso.boton);
         let es = |e: &Elemento| {
             let t = limpio(&e.texto);
-            t == nombre || (paso.con_cifra && t.strip_prefix(&nombre).is_some_and(|r| r.starts_with([' ', ',']) && cifra(r.trim_start_matches(','))))
+            match paso.como {
+                Como::Exacto => t == nombre,
+                Como::ConCifra => t == nombre || t.strip_prefix(&nombre).is_some_and(|r| r.starts_with([' ', ',']) && cifra(r.trim_start_matches(','))),
+                Como::Fila => crate::almacen::fila(&t).is_some_and(|a| a.nombre == nombre),
+            }
         };
         let quien: Vec<usize> = (0..self.elementos.len()).filter(|&i| self.elementos[i].boton && es(&self.elementos[i])).collect();
         // Un botón dentro de otro con el mismo texto es el mismo botón.
@@ -173,7 +195,7 @@ mod pruebas {
         }
     }
     fn paso(boton: &str) -> Paso {
-        Paso { app: "com.apple.Preferences".into(), debe_haber: vec!["Telegram".into()], boton: boton.into(), con_cifra: false }
+        Paso { app: "com.apple.Preferences".into(), debe_haber: vec!["Telegram".into()], boton: boton.into(), como: Como::Exacto }
     }
 
     #[test]
@@ -229,12 +251,21 @@ mod pruebas {
         assert_eq!(p.decidir(&paso("Eliminar app")), Ok((195.0, 565.0)));
     }
     #[test]
+    fn la_fila_es_la_de_esa_app_y_no_una_parecida() {
+        let mut p = ficha();
+        p.elementos[3].texto = "Telegram X, 90 MB".into();
+        let q = Paso { boton: "Telegram".into(), como: Como::Fila, ..paso("") };
+        assert!(p.decidir(&q).is_err());
+        p.elementos[3].texto = "Telegram, Último uso: hoy, 1,04 GB".into();
+        assert!(p.decidir(&q).is_ok());
+    }
+    #[test]
     fn acepta_la_cifra_solo_si_se_pide_y_es_una_cifra() {
         let mut p = ficha();
         p.elementos[3].texto = "Borrar toda la caché 442,6\u{a0}MB".into();
         let mut q = paso("Borrar toda la caché");
         assert!(p.decidir(&q).is_err());
-        q.con_cifra = true;
+        q.como = Como::ConCifra;
         assert!(p.decidir(&q).is_ok());
         p.elementos[3].texto = "Borrar toda la caché y los chats".into();
         assert!(p.decidir(&q).is_err());

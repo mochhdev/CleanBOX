@@ -52,6 +52,23 @@
     fila("#i-lista", "sin abrir").querySelector("button").click(); await ok(!q("#v-iapps").hidden && fila("#j-lista", "Juego viejo") && !fila("#j-lista", "Navegador") && !fila("#j-lista", "Banco"), "iPhone: las que llevan meses sin abrir, sin contar las que no tienen fecha");
     q("[data-iuso=nada]").click(); await ok(fila("#j-lista", "Banco") && !fila("#j-lista", "Juego viejo"), "iPhone: las que no tienen fecha van aparte");
     q("[data-iuso=todas]").click(); q("[data-iorden=nombre]").click(); await ok(/^Banco/.test(q("#j-lista").innerText.trim()) && !fila("#j-lista", "Fotos y"), "iPhone: se ordena por nombre");
+    // Limpieza del iPhone inventado: nada marcado, se confirma junto y se puede parar.
+    const pesta = (t) => [...document.querySelectorAll(".pestanas button")].find((b) => b.offsetParent && b.textContent === t).click();
+    pesta("Limpiar"); q("#k-medir").click(); await espera(() => fila("#k-lista", "Telegram"), "iPhone medido");
+    await ok(!q("#k-lista input:checked") && !q("#j-lista input:checked") && q("#v-ilimpiar [data-irevisar]").disabled, "iPhone: nada sale marcado");
+    fila("#k-lista", "Telegram").querySelector("input").click(); pesta("Apps"); q("[data-iorden=bytes]").click();
+    for (const n of ["Vídeos cortos", "Juego viejo", "Linterna"]) fila("#j-lista", n).querySelector("input").click();
+    await ok(fila("#j-lista", "Vídeos cortos").querySelector("[aria-pressed=true]").textContent === "Conservar datos", "iPhone: al marcar una app se conservan sus datos");
+    fila("#j-lista", "Juego viejo").querySelectorAll(".opciones button")[1].click(); q("#v-iapps [data-irevisar]").click(); await di(dialogo());
+    await ok(/4 cosas/.test(dialogo()) && /no hay Papelera/.test(dialogo()) && !q("#d-casilla").hidden, "iPhone: confirma cachés y apps juntas");
+    q("#d-si").click(); await ok(/Marca la casilla/.test(q("#d-nota").textContent), "iPhone: perder datos pide marcar la casilla");
+    q("#d-ok").click(); q("#d-si").click(); await espera(() => /eliminados del iPhone/.test(dialogo()), "iPhone limpiado"); await di(dialogo());
+    await ok(/no deja eliminarla/.test(dialogo()) && /Juego viejo, con sus datos/.test(dialogo()) && /Vídeos cortos, conservando/.test(dialogo()), "iPhone: dice qué ha quitado y qué no"); q("#d-no").click();
+    q("[data-id=historial]").click(); await ok(/iPhone · Quitado del iPhone/.test(q("#historial").innerText), "el Historial distingue lo del iPhone");
+    q("[data-id=iphone]").click(); pesta("Resumen"); q("#i-analizar").click(); await espera(() => /8 apps/.test(q("#i-estado").textContent), "iPhone leído otra vez");
+    pesta("Apps"); for (const n of ["Navegador", "Editor de fotos", "Música"]) fila("#j-lista", n).querySelector("input").click();
+    q("#v-iapps [data-irevisar]").click(); q("#d-si").click(); await espera(() => q("#d-si").textContent === "Parar", "botón Parar"); q("#d-si").click();
+    await espera(() => /Parado antes de tocarla/.test(dialogo()), "iPhone parado"); await di(dialogo()); await ok(fila("#d-lista", "Música").innerText.includes("Sin quitar"), "iPhone: Parar deja lo demás sin tocar"); q("#d-no").click();
     q("[data-id=apps]").click(); q("[data-id=limpiar]").click(); await ok(!q("#v-papelera").hidden, "cada apartado recuerda su última pestaña");
     q("#v-papelera [data-ver=caches]").click();
 
@@ -84,7 +101,7 @@
     await di(dialogo()); q("#d-no").click(); await listo();
 
     await di(q("#historial").innerText.replace(/\n+/g, " | "));
-    await ok(q("#historial").querySelectorAll(".grupo").length === 3, "el historial tiene las limpiezas hechas");
+    await ok(q("#historial").querySelectorAll(".grupo").length === 5, "el historial tiene las limpiezas hechas");
 
     const abierto = (que) => espera(() => q("#dialogo").open, que);
     const cierra = async () => { q("#d-no").click(); await new Promise((r) => setTimeout(r, 100)); };
@@ -218,7 +235,7 @@
     await di(dialogo()); await ok(/sudo tmutil deletelocalsnapshots 2026-12-20-171917/.test(dialogo()), "si macOS no deja, explica cómo"); await cierra();
     await espera(() => document.querySelectorAll("#t-lista input").length === 2, "quedan dos copias");
     await di(q("#historial").innerText.replace(/\n+/g, " | "));
-    await ok(q("#historial").querySelectorAll(".grupo").length === 12, "el historial apunta todas las secciones");
+    await ok(q("#historial").querySelectorAll(".grupo").length === 14, "el historial apunta todas las secciones");
     q("[data-id=limpiar]").click(); q("#v-proyectos [data-ver=papelera]").click(); await espera(() => fila("#b-lista", "peli.mov"), "papelera"); await di(q("#v-papelera").innerText.replace(/\n+/g, " | "));
     await invoca("vaciar_papelera", { entiendo: false, canal: new window.__TAURI__.core.Channel() }).then(() => { throw new Error("papelera sin casilla"); }, (e) => di(`bien: ${e}`));
     q("#b-vaciar").click(); await abierto("vaciar"); await di(dialogo()); q("#d-si").click(); await ok(/Marca la casilla/.test(dialogo()), "vaciar la Papelera pide la casilla");

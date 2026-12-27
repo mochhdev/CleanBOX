@@ -303,9 +303,13 @@ fn turno() -> Res<MutexGuard<'static, ()>> {
 
 /// Hace `trabajo` y apunta en el historial cada resultado según ocurre.
 fn anotar(casa: &Path, tipo: Tipo, modo: Modo, canal: &Channel<Hecho>, trabajo: impl FnOnce(&mut dyn FnMut(Hecho) -> Res<()>) -> Res<()>) -> Res<Limpieza> {
+    anotar_en(casa, tipo, modo, false, canal, || libre(casa), trabajo)
+}
+
+/// Como `anotar`, con otra forma de medir el espacio libre: la del iPhone.
+fn anotar_en(casa: &Path, tipo: Tipo, modo: Modo, iphone: bool, canal: &Channel<Hecho>, libre: impl Fn() -> Res<u64>, trabajo: impl FnOnce(&mut dyn FnMut(Hecho) -> Res<()>) -> Res<()>) -> Res<Limpieza> {
     let _turno = turno()?;
     let datos = Datos::en(casa);
-    let libre = || libre(casa);
     let antes = libre()?;
     // Sirve para reconocerla después: dos en el mismo segundo no pueden compartirlo.
     let ahora = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
@@ -318,6 +322,7 @@ fn anotar(casa: &Path, tipo: Tipo, modo: Modo, canal: &Channel<Hecho>, trabajo: 
         hechos: vec![],
         libre_antes: antes,
         libre_despues: antes,
+        iphone,
     };
     // Se apunta antes de borrar: si la app se cierra a mitad, queda constancia.
     datos.empezar(&l)?;
@@ -537,7 +542,7 @@ fn main() {
             secciones::quitar_duplicados, secciones::mirar_disco, secciones::ver_disco, secciones::ver_papelera, secciones::abrir_papelera,
             secciones::vaciar_papelera, secciones::quitar_de_papelera, secciones::permisos, secciones::novedades, secciones::pedir_permisos,
             secciones::recordar_permisos,
-            movil::iphone_estado, movil::iphone_confiar, movil::iphone_modo, movil::iphone_analizar, movil::iphone_parar,
+            movil::iphone_estado, movil::iphone_confiar, movil::iphone_modo, movil::iphone_analizar, movil::iphone_parar, movil::iphone_medir, movil::iphone_limpiar,
             #[cfg(not(windows))]
             secciones::listar_copias,
             #[cfg(not(windows))]

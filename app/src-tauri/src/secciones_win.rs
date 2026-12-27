@@ -296,6 +296,7 @@ pub async fn desinstalar_app(app: AppHandle, id: String, entiendo: bool, canal: 
             modo: Modo::Definitivo,
             terminada: true,
             hechos: vec![h],
+            iphone: false,
             libre_antes: antes,
             libre_despues: libre()?,
         })

@@ -36,6 +36,23 @@
     fila("#i-lista", "sin abrir").querySelector("button").click(); await ok(!q("#v-iapps").hidden && fila("#j-lista", "Juego viejo") && !fila("#j-lista", "Navegador") && !fila("#j-lista", "Banco"), "iPhone: las que llevan meses sin abrir, sin contar las que no tienen fecha");
     q("[data-iuso=nada]").click(); await ok(fila("#j-lista", "Banco") && !fila("#j-lista", "Juego viejo"), "iPhone: las que no tienen fecha van aparte");
     q("[data-iuso=todas]").click(); q("[data-iorden=nombre]").click(); await ok(/^Banco/.test(q("#j-lista").innerText.trim()) && !fila("#j-lista", "Fotos y"), "iPhone: se ordena por nombre");
+    // Limpieza del iPhone inventado: nada marcado, se confirma junto y se puede parar.
+    const pesta = (t) => [...document.querySelectorAll(".pestanas button")].find((b) => b.offsetParent && b.textContent === t).click();
+    pesta("Limpiar"); q("#k-medir").click(); await espera(() => fila("#k-lista", "Telegram"), "iPhone medido");
+    await ok(!q("#k-lista input:checked") && !q("#j-lista input:checked") && q("#v-ilimpiar [data-irevisar]").disabled, "iPhone: nada sale marcado");
+    fila("#k-lista", "Telegram").querySelector("input").click(); pesta("Apps"); q("[data-iorden=bytes]").click();
+    for (const n of ["Vídeos cortos", "Juego viejo", "Linterna"]) fila("#j-lista", n).querySelector("input").click();
+    await ok(fila("#j-lista", "Vídeos cortos").querySelector("[aria-pressed=true]").textContent === "Conservar datos", "iPhone: al marcar una app se conservan sus datos");
+    fila("#j-lista", "Juego viejo").querySelectorAll(".opciones button")[1].click(); q("#v-iapps [data-irevisar]").click(); await di(dialogo());
+    await ok(/4 cosas/.test(dialogo()) && /no hay Papelera/.test(dialogo()) && !q("#d-casilla").hidden, "iPhone: confirma cachés y apps juntas");
+    q("#d-si").click(); await ok(/Marca la casilla/.test(q("#d-nota").textContent), "iPhone: perder datos pide marcar la casilla");
+    q("#d-ok").click(); q("#d-si").click(); await espera(() => /eliminados del iPhone/.test(dialogo()), "iPhone limpiado"); await di(dialogo());
+    await ok(/no deja eliminarla/.test(dialogo()) && /Juego viejo, con sus datos/.test(dialogo()) && /Vídeos cortos, conservando/.test(dialogo()), "iPhone: dice qué ha quitado y qué no"); q("#d-no").click();
+    q("[data-id=historial]").click(); await ok(/iPhone · Quitado del iPhone/.test(q("#historial").innerText), "el Historial distingue lo del iPhone");
+    q("[data-id=iphone]").click(); pesta("Resumen"); q("#i-analizar").click(); await espera(() => /8 apps/.test(q("#i-estado").textContent), "iPhone leído otra vez");
+    pesta("Apps"); for (const n of ["Navegador", "Editor de fotos", "Música"]) fila("#j-lista", n).querySelector("input").click();
+    q("#v-iapps [data-irevisar]").click(); q("#d-si").click(); await espera(() => q("#d-si").textContent === "Parar", "botón Parar"); q("#d-si").click();
+    await espera(() => /Parado antes de tocarla/.test(dialogo()), "iPhone parado"); await di(dialogo()); await ok(fila("#d-lista", "Música").innerText.includes("Sin quitar"), "iPhone: Parar deja lo demás sin tocar"); q("#d-no").click();
     await captura("iphone"); q("[data-id=resumen]").click();
     q("[data-id=limpiar]").click(); await captura("limpiar");
     await ok(q("#c-npm")?.checked && q("#c-nuget") && !q("#c-nuget").checked, "marcadas solo las seguras");

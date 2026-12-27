@@ -439,7 +439,7 @@ fn huerfanos_de(casa: &Path) -> Res<Vec<Huerfano>> {
     }
     let datos = Datos::en(casa);
     let mut vistos = datos.recordar_vistos(&hay)?;
-    let quitadas = datos.historial()?.into_iter().filter(|l| l.tipo == Tipo::Apps).flat_map(|l| l.hechos).filter(|h| h.estado == Estado::Hecho);
+    let quitadas = datos.historial()?.into_iter().filter(|l| l.tipo == Tipo::Apps && !l.iphone).flat_map(|l| l.hechos).filter(|h| h.estado == Estado::Hecho);
     vistos.extend(quitadas.map(|h| nucleo::datos::Visto { nombre: h.nombre, ..Default::default() }));
     Ok(huerfanos::buscar(casa, &vistos, &hay))
 }

@@ -301,7 +301,7 @@ fn preferencias_e_historial() {
     let p = Preferencias { excluidas: vec!["npm".into()], protegidas: vec!["/a".into()], permisos: Some(nucleo::datos::Recuerdo::Sesion), ..Default::default() };
     d.guardar_preferencias(&p).unwrap();
     assert_eq!(d.preferencias().unwrap(), p);
-    let mut l = Limpieza { momento: 7, tipo: Default::default(), modo: Modo::Papelera, terminada: false, hechos: vec![], libre_antes: 1, libre_despues: 1 };
+    let mut l = Limpieza { momento: 7, tipo: Default::default(), modo: Modo::Papelera, terminada: false, hechos: vec![], libre_antes: 1, libre_despues: 1 , iphone: false};
     d.empezar(&l).unwrap();
     // Si la app se cierra aquí, queda como no terminada.
     assert!(!d.historial().unwrap()[0].terminada);

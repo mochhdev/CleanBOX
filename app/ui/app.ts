@@ -16,7 +16,7 @@ interface Amenaza { id: string; nombre: string; donde: string; bytes: number; co
 interface Revision { reglas: number; fecha: number; mirados: number; sin_leer: number; no: string[]; lista: Amenaza[] }
 /** Lo que dice Windows de su antivirus. Las fechas van en segundos desde 1970. */
 interface Defensa { activo: boolean | null; tiempo_real: boolean | null; nombre: string | null; ultima: number | null; actualizado: number | null }
-interface Limpieza { tipo: Tipo; momento: number; modo: Modo; terminada: boolean; hechos: Hecho[]; libre_antes: number; libre_despues: number }
+interface Limpieza { tipo: Tipo; momento: number; modo: Modo; terminada: boolean; hechos: Hecho[]; libre_antes: number; libre_despues: number; iphone?: boolean }
 type Recuerdo = "siempre" | "sesion";
 interface Preferencias { excluidas: string[]; protegidas: string[]; aspecto: Aspecto; modo: Modo; permisos: Recuerdo | null; sin_buscar_version: boolean }
 type Acceso = "permitido" | "denegado" | "sin_pedir" | "desconocido";
@@ -78,7 +78,7 @@ const PESTANAS: Record<string, [string, string][]> = {
   limpiar: [["caches", "Cachés"], ["proyectos", "Proyectos"], ["papelera", PAPELERA]],
   archivos: [["archivos", "Grandes"], ["duplicados", "Duplicados"], ["mapa", "Mapa del disco"]],
   apps: [["apps", "Instaladas"], ["restos", "Restos de otras"]],
-  iphone: [["iphone", "Resumen"], ["iapps", "Apps"]],
+  iphone: [["iphone", "Resumen"], ["ilimpiar", "Limpiar"], ["iapps", "Apps"]],
 };
 /** La última pestaña que se vio en cada apartado. */
 const ultima: Record<string, string> = { limpiar: "caches", archivos: "archivos", apps: "apps", iphone: "iphone" };
@@ -116,7 +116,7 @@ function nodo(etiqueta: string, clase = "", texto = ""): HTMLElement {
 }
 
 function ver(id: string): void {
-  const propias = ["resumen", "caches", "proyectos", "archivos", "duplicados", "mapa", "apps", "restos", "papelera", "virus", "fondo", "tm", "iphone", "iapps", "historial", "ajustes"];
+  const propias = ["resumen", "caches", "proyectos", "archivos", "duplicados", "mapa", "apps", "restos", "papelera", "virus", "fondo", "tm", "iphone", "ilimpiar", "iapps", "historial", "ajustes"];
   for (const p of propias) $(`v-${p}`).hidden = id !== p;
   const grupo = apartado(id);
   if (grupo in ultima) ultima[grupo] = id;
@@ -223,7 +223,7 @@ function pintarAjustes(): void {
   $("historial").replaceChildren(...(historial.length ? historial.map((h) => {
     const cuando = new Date(h.momento * 1000).toLocaleString("es-ES", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
     const g = nodo("div", "grupo");
-    const d = dato(cuando, `${TIPOS[h.tipo]} · ${enWindows && h.tipo === "apps" ? "Desinstalada" : h.modo === "papelera" ? `A la ${PAPELERA}` : "Eliminado del todo"}`, nodo("span", "tam", h.tipo === "copias" && !total(h.hechos) ? "–" : tam(total(h.hechos))));
+    const d = dato(cuando, `${h.iphone ? "iPhone" : TIPOS[h.tipo]} · ${h.iphone ? "Quitado del iPhone" : enWindows && h.tipo === "apps" ? "Desinstalada" : h.modo === "papelera" ? `A la ${PAPELERA}` : "Eliminado del todo"}`, nodo("span", "tam", h.tipo === "copias" && !total(h.hechos) ? "–" : tam(total(h.hechos))));
     if (!h.terminada) d.firstElementChild!.append(nodo("span", "ojo", " · Se interrumpió"));
     const vuelven = h.hechos.filter((x) => x.idas?.length).length;
     if (vuelven > 1) d.append(boton("Devolver todo", "excluir", `Devolver a su sitio lo del ${cuando}`, () => void intentar(() => devolver(h.momento, null))));
@@ -458,7 +458,7 @@ function limpiar(ids: string[], como: Modo, cuantas: number): Promise<void> {
 }
 
 /** Lanza un borrado ya confirmado, enseña cómo va y su resultado. */
-async function ejecutar(orden: string, datos: object, cuantas: number, despues: () => void): Promise<void> {
+async function ejecutar(orden: string, datos: object, cuantas: number, despues: () => void, parar?: () => void): Promise<void> {
   if (limpiando) return;
   limpiando = true;
   const desinstala = enWindows && orden === "desinstalar_app";
@@ -468,6 +468,13 @@ async function ejecutar(orden: string, datos: object, cuantas: number, despues: 
   $("d-lista").replaceChildren();
   const entiendo = $<HTMLInputElement>("d-ok").checked;
   $("d-si").hidden = $("d-no").hidden = $("d-casilla").hidden = $("d-modo").hidden = true;
+  if (parar) {
+    const b = $<HTMLButtonElement>("d-si");
+    b.hidden = false;
+    b.textContent = "Parar";
+    b.className = "";
+    b.onclick = () => { b.textContent = "Parando…"; b.onclick = null; parar(); };
+  }
   let n = 0;
   const canal = new Channel<Hecho>();
   canal.onmessage = () => { n += 1; if (limpiando) $("d-nota").textContent = `${n} de ${cuantas}`; };
@@ -485,7 +492,22 @@ async function ejecutar(orden: string, datos: object, cuantas: number, despues: 
   }
 }
 
+function resultadoIphone(l: Limpieza): void {
+  const bien = l.hechos.filter((h) => h.estado === "hecho");
+  const suma = total(bien);
+  const gb = (n: number): string => `${numero.format(n / 1e9)} GB`;
+  abrir(bien.length ? `${tam(suma)} eliminados del iPhone` : "No se ha quitado nada",
+    !l.libre_antes ? (l.libre_despues ? `Espacio libre en el iPhone: ${gb(l.libre_despues)}.` : "") : `Espacio libre en el iPhone: antes ${gb(l.libre_antes)}, ahora ${gb(l.libre_despues)}.`,
+    l.hechos.map((h) => {
+      const d = dato(h.nombre, h.estado === "hecho" ? "Hecho" : "Sin quitar. ", nodo("span", "tam", h.bytes ? tam(h.bytes) : "–"));
+      if (h.motivo) d.firstElementChild!.append(nodo("span", "ojo", h.motivo));
+      return d;
+    }),
+    bien.length && l.libre_antes && l.libre_despues - l.libre_antes < suma / 2 ? "El espacio libre ha subido menos de lo esperado. El iPhone puede tardar un rato en contarlo." : "", null, "Cerrar");
+}
+
 function resultado(l: Limpieza): void {
+  if (l.iphone) return resultadoIphone(l);
   if (enWindows && l.tipo === "apps") return resultadoApp(l);
   const suma = total(l.hechos);
   const papelera = l.modo === "papelera";
@@ -1656,7 +1678,7 @@ window.addEventListener("focus", () => {
   if (enWindows && !$("v-virus").hidden) void verDefensa().catch(() => undefined);
   if (!enWindows && !$("v-ajustes").hidden) void verPermisos().catch(() => undefined);
 });
-prepararIphone({ invoke, Channel, $, nodo, dato, caja, boton, tam, dia, ver, intentar });
+prepararIphone({ invoke, Channel, $, nodo, dato, caja, boton, tam, dia, ver, intentar, abrir, aceptado, ejecutar });
 ver("resumen");
 sumar();
 pintarArchivos();

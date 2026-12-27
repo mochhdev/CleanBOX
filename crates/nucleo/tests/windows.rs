@@ -366,7 +366,7 @@ fn preferencias_e_historial() {
     p.excluidas.push("npm".into());
     d.guardar_preferencias(&p).unwrap();
     assert_eq!(d.preferencias().unwrap(), p);
-    let mut l = Limpieza { momento: 7, tipo: Default::default(), modo: Modo::Papelera, terminada: false, hechos: vec![], libre_antes: 1, libre_despues: 1 };
+    let mut l = Limpieza { momento: 7, tipo: Default::default(), modo: Modo::Papelera, terminada: false, hechos: vec![], libre_antes: 1, libre_despues: 1 , iphone: false};
     d.empezar(&l).unwrap();
     l.terminada = true;
     d.actualizar(&l).unwrap();

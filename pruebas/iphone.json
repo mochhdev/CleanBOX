@@ -63,5 +63,17 @@
     "uso": null
    }
   ]
- }
+ },
+ "fijas": [
+  "Linterna"
+ ],
+ "caches": [
+  {
+   "id": "telegram",
+   "nombre": "Telegram",
+   "explica": "Fotos, vídeos y archivos descargados. Siguen en Telegram y se vuelven a bajar al abrirlos. Tus chats no se tocan.",
+   "bytes": 445300000,
+   "motivo": null
+  }
+ ]
 }

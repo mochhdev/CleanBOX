@@ -133,7 +133,14 @@
     <header class="fila"><div><h1>iPhone</h1><p id="j-estado" role="status">Las apps de tu iPhone y lo que ocupa cada una con sus datos.</p></div><button class="principal" id="j-analizar" hidden>Analizar</button></header>
     <div class="pestanas" data-grupo="iphone"></div>
     <div class="pestanas"><div class="opciones" role="group" aria-label="Qué apps ver"><button data-iuso="todas">Todas</button><button data-iuso="30">Más de 1 mes sin abrir</button><button data-iuso="90">3 meses</button><button data-iuso="nada">Sin fecha</button></div><div class="opciones" role="group" aria-label="Ordenar por"><button data-iorden="bytes">Tamaño</button><button data-iorden="uso">Último uso</button><button data-iorden="nombre">Nombre</button></div></div>
-    <div class="desliza" id="j-lista"></div>
+    <div class="lista" id="j-lista"></div>
+    <footer><span class="aviso" data-isuma></span><button class="principal" data-irevisar disabled>Revisar</button></footer>
+  </section>
+  <section id="v-ilimpiar" hidden>
+    <header class="fila"><div><h1>iPhone</h1><p id="k-estado" role="status"></p></div><button class="principal" id="k-medir" hidden>Medir</button></header>
+    <div class="pestanas" data-grupo="iphone"></div>
+    <div class="lista" id="k-lista"></div>
+    <footer><span class="aviso" data-isuma></span><button class="principal" data-irevisar disabled>Revisar</button></footer>
   </section>
   <section id="v-historial" hidden>
     <header class="fila"><div><h1>Historial</h1><p data-win="Lo que has limpiado con CleanBOX. Lo que siga en la Papelera de reciclaje puedes restaurarlo desde ella.">Lo que has limpiado con CleanBOX. Puedes devolver a su sitio lo que siga en la Papelera.</p></div><button id="vaciar">Vaciar historial</button></header>

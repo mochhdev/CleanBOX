@@ -1,0 +1,16 @@
+# Una ficha por app del iPhone que sabe vaciar su propia caché.
+# pasos: botones para llegar. ve: texto que debe verse antes de tocar. llega: texto que confirma que se ha llegado.
+# borra y confirma: el botón exacto y todo lo que debe verse. Si algo no coincide, no se toca.
+
+[[app]]
+id = "telegram"
+nombre = "Telegram"
+app = "ph.telegra.Telegraph"
+explica = "Fotos, vídeos y archivos descargados. Siguen en Telegram y se vuelven a bajar al abrirlos. Tus chats no se tocan."
+pasos = [
+  { boton = "Ajustes", ve = "Contactos", llega = "Código QR" },
+  { boton = "Datos y almacenamiento", ve = "Código QR", llega = "Uso de almacenamiento" },
+  { boton = "Uso de almacenamiento", ve = "Datos y almacenamiento", llega = "Uso de almacenamiento" },
+]
+borra = { boton = "Borrar toda la caché", ve = ["Uso de almacenamiento"] }
+confirma = { boton = "Borrar toda la caché", ve = ["Borrar caché", "La multimedia y archivos permanecerán en la nube y pueden ser descargados de nuevo si los necesitas."] }

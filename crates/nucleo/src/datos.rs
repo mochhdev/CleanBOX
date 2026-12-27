@@ -90,6 +90,9 @@ pub struct Limpieza {
     pub hechos: Vec<Hecho>,
     pub libre_antes: u64,
     pub libre_despues: u64,
+    /// Fue en el iPhone. No es otro `Tipo` para que las versiones anteriores sigan leyendo el historial.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub iphone: bool,
 }
 
 /// Lo que ocupaba cada carpeta un día concreto.

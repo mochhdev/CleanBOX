@@ -31,7 +31,7 @@ async fn main() {
             b if NO.iter().any(|n| b.to_lowercase().contains(n)) => { println!("no toco {b}"); break }
             b => {
                 let app = t.ver().await.map(|p| p.app).unwrap_or_default();
-                t.tocar(&Paso { app, boton: b.into(), con_cifra: false, debe_haber: vec![] }).await
+                t.tocar(&Paso { app, boton: b.into(), como: Default::default(), debe_haber: vec![] }).await
             }
         };
         if let Err(e) = r { println!("PARO en {o}: {e}"); break }
