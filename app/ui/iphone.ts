@@ -53,7 +53,7 @@ const FOTOS = "Fotos";
 /** Dónde se borra a mano en cada app. Solo caminos vistos en un iPhone de verdad. */
 const RUTAS: [string, string, string][] = [
   ["WhatsApp", "Tú → Almacenamiento y datos → Libera espacio", "Fotos, vídeos y documentos de los chats. No se recuperan."],
-  ["TikTok", "Perfil → Menú → Ajustes y privacidad → Liberar espacio", "Descargas y borradores. Los borradores no se recuperan."],
+  ["TikTok", "Perfil → Tres rayitas (arriba) → Ajustes y privacidad → Liberar espacio", "Descargas y borradores. Los borradores no se recuperan."],
   ["Spotify", "Tu foto → Configuración y privacidad → Ahorro de datos y reproducción sin conexión", "Música descargada. Puedes volver a bajarla."],
   ["Telegram", "Ajustes → Datos y almacenamiento → Uso de almacenamiento", "Eliges qué chats o tipos de archivo vaciar. Siguen en Telegram."],
   ["Chrome", "Menú → Eliminar datos de navegación → Datos de navegación", "Deja marcado solo «Archivos e imágenes en caché» para no cerrar sesiones ni pestañas."],
