@@ -60,6 +60,7 @@ mkdir "$H/.Trash/carpeta vieja"; echo x > "$H/.Trash/carpeta vieja/dato"; echo x
 # Una versión nueva cuya descarga no es la que se firmó.
 mkdir "$H/version"; echo cambiada > "$H/version/CleanBOX_9.9.9_aarch64.dmg"
 node -e 'console.log(JSON.stringify({mac:{version:"9.9.9",etiqueta:"v9.9.9",firma:require("fs").readFileSync("pruebas/firma_mac.txt","utf8"),novedades:["Una mejora inventada"]}}))' > "$H/version/versiones.json"
+cp pruebas/iphone.json "$H/"
 CLEANBOX_VERSIONES="$H/version" CLEANBOX_CASA="$H" CLEANBOX_MEDIR=1 "$A/Contents/MacOS/CleanBOX" 2> "$H/log" & a=$!
 for _ in $(seq 250); do grep -qE 'FIN correcto|FALLO|panicked' "$H/log" && break; sleep 0.2; done
 for _ in $(seq 40); do [ -e "$A" ] || break; sleep 0.2; done

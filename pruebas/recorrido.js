@@ -20,7 +20,7 @@
     await espera(() => q(".cache"), "primera caché"); await listo();
     await di(q("#lista").innerText.replace(/\n+/g, " | "));
     const invoca = window.__TAURI__.core.invoke;
-    await ok([...q("#menu-abajo").children].map((b) => b.dataset.id).join() === "historial,ajustes" && [...q("#menu").children].map((b) => b.dataset.id).join() === "resumen,limpiar,archivos,apps,virus,fondo,tm", "el menú tiene siete apartados, con Historial y Ajustes abajo");
+    await ok([...q("#menu-abajo").children].map((b) => b.dataset.id).join() === "historial,ajustes" && [...q("#menu").children].map((b) => b.dataset.id).join() === "resumen,limpiar,archivos,apps,virus,fondo,tm,iphone", "el menú tiene ocho apartados, con Historial y Ajustes abajo");
     await ok(!q(".guardada") && q(".desconocida input") && q(".riesgo input"), "nada protegido de fábrica: todo se puede marcar");
     await ok(!q(".desconocida input:checked") && !q(".riesgo input:checked") && !q(".decide input:checked"), "lo que tiene riesgo sale sin marcar");
     window.contarProteccion(await invoca("proteger_prueba", { ruta: "Applications/SmowlCM.app" }));
@@ -44,6 +44,14 @@
     q("#d-ok").click(); q("#d-si").click(); await espera(() => /eliminados$/.test(q("#d-titulo").textContent), "eliminado de la Papelera"); await di(dialogo()); q("#d-no").click();
     await espera(() => !fila("#b-lista", "carpeta vieja"), "sin la carpeta"); await ok(fila("#b-lista", "se queda"), "Papelera: quita solo lo marcado");
     await invoca("quitar_de_papelera", { ids: ["/etc/hosts"], entiendo: true, canal: new window.__TAURI__.core.Channel() }).then(() => { throw new Error("acepta algo de fuera de la Papelera"); }, (e) => di(`bien: ${e}`));
+    // El iPhone es inventado: sale de pruebas/iphone.json.
+    q("[data-id=iphone]").click(); await ok(/Conecta el iPhone por cable/.test(q("#i-pasos").innerText) && q("#i-analizar").hidden, "sin iPhone enseña los pasos y no deja analizar");
+    await espera(() => !q("#i-analizar").hidden, "iPhone conectado"); await ok(!q("#i-pasos").children.length, "al conectarlo desaparecen los pasos");
+    q("#i-analizar").click(); await espera(() => /10 apps/.test(q("#i-estado").textContent), "iPhone leído"); await di(q("#v-iphone").innerText.replace(/\n+/g, " | "));
+    await ok(/47 GB/.test(q("#i-libre").textContent) && /11,\d GB/.test(fila("#i-lista", "Fotos y vídeos").innerText) && fila("#i-lista", "Vídeos cortos"), "el resumen del iPhone dice en qué se va el espacio");
+    fila("#i-lista", "sin abrir").querySelector("button").click(); await ok(!q("#v-iapps").hidden && fila("#j-lista", "Juego viejo") && !fila("#j-lista", "Navegador") && !fila("#j-lista", "Banco"), "iPhone: las que llevan meses sin abrir, sin contar las que no tienen fecha");
+    q("[data-iuso=nada]").click(); await ok(fila("#j-lista", "Banco") && !fila("#j-lista", "Juego viejo"), "iPhone: las que no tienen fecha van aparte");
+    q("[data-iuso=todas]").click(); q("[data-iorden=nombre]").click(); await ok(/^Banco/.test(q("#j-lista").innerText.trim()) && !fila("#j-lista", "Fotos y"), "iPhone: se ordena por nombre");
     q("[data-id=apps]").click(); q("[data-id=limpiar]").click(); await ok(!q("#v-papelera").hidden, "cada apartado recuerda su última pestaña");
     q("#v-papelera [data-ver=caches]").click();
 

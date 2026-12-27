@@ -9,7 +9,7 @@ command -v cargo >/dev/null || PATH="$(ls -d "$HOME"/.rustup/toolchains/stable-*
 rm -rf app/dist && mkdir -p app/dist
 cp -R app/ui/index.html app/ui/estilo.css app/ui/letra app/dist/
 # TypeScript sin herramientas extra: Node quita los tipos.
-node --no-warnings -e 'const m=require("module"),f=require("fs");f.writeFileSync("app/dist/app.js",m.stripTypeScriptTypes(f.readFileSync("app/ui/app.ts","utf8"),{mode:"strip"}).replace(/[ \t]+$/gm,""))'
+node --no-warnings -e 'const m=require("module"),f=require("fs");for(const n of ["app","iphone"])f.writeFileSync(`app/dist/${n}.js`,m.stripTypeScriptTypes(f.readFileSync(`app/ui/${n}.ts`,"utf8"),{mode:"strip"}).replace(/[ \t]+$/gm,""))'
 [ "${1:-}" = pantallas ] && exit 0
 FIRMA="$HOME/Library/Application Support/CleanBOX-firma"
 # Con otra firma, todos perderían sus permisos: mejor no crear nada.

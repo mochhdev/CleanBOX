@@ -28,7 +28,7 @@ D 'Viajes/viaje.mp4' 130; D 'Juegos/Uno/uno.exe' 1; D 'Juegos/Uno/motor.dll' 1; 
 # Una versión nueva cuya descarga no es la que se firmó.
 $nv = "$H-version"; New-Item -ItemType Directory -Force $nv | Out-Null; 'cambiada' | Set-Content "$nv/CleanBOX_9.9.9_x64-setup.exe"
 @{ windows = @{ version = '9.9.9'; etiqueta = 'v9.9.9'; firma = [IO.File]::ReadAllText("$PWD/pruebas/firma_windows.txt"); novedades = @('Una mejora inventada') } } | ConvertTo-Json -Depth 5 | Set-Content "$nv/versiones.json"; $env:CLEANBOX_VERSIONES = $nv
-$env:CLEANBOX_CASA = $H; $env:CLEANBOX_MEDIR = '1'
+Copy-Item pruebas/iphone.json $H; $env:CLEANBOX_CASA = $H; $env:CLEANBOX_MEDIR = '1'
 $log = "$H-log"; $a = Start-Process target/debug/cleanbox.exe -PassThru -RedirectStandardError $log -RedirectStandardOutput "$log-2"
 New-Item -ItemType Directory -Force capturas | Out-Null; $n = 0
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing

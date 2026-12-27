@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod movil;
 mod secciones;
 mod version;
 
@@ -525,6 +526,7 @@ fn main() {
     tauri::Builder::default()
         .manage(Analisis::default())
         .manage(secciones::Vistos::default())
+        .manage(movil::Trabajo::default())
         .invoke_handler(tauri::generate_handler![
             version::buscar_version, version::actualizar_app, version::abrir_descargas, version::avisar_version,
             inicio, espacio_libre, otros_discos, analizar, preparar, limpiar_caches, excluir, aspecto, modo_inicial, vaciar_historial,
@@ -535,6 +537,7 @@ fn main() {
             secciones::quitar_duplicados, secciones::mirar_disco, secciones::ver_disco, secciones::ver_papelera, secciones::abrir_papelera,
             secciones::vaciar_papelera, secciones::quitar_de_papelera, secciones::permisos, secciones::novedades, secciones::pedir_permisos,
             secciones::recordar_permisos,
+            movil::iphone_estado, movil::iphone_confiar, movil::iphone_modo, movil::iphone_analizar, movil::iphone_parar,
             #[cfg(not(windows))]
             secciones::listar_copias,
             #[cfg(not(windows))]

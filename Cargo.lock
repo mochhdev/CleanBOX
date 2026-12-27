@@ -488,6 +488,7 @@ dependencies = [
 name = "cleanbox"
 version = "1.3.0"
 dependencies = [
+ "iphone",
  "minisign-verify",
  "nucleo",
  "rfd",

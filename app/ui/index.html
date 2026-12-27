@@ -114,6 +114,27 @@
     </div>
     <footer><span class="aviso">Se eliminan del todo: no pasan por la Papelera.</span><output id="t-suma"></output><button class="principal" id="t-borrar" disabled>Revisar</button></footer>
   </section>
+  <section id="v-iphone" hidden>
+    <header class="fila"><div><h1>iPhone</h1><p id="i-estado" role="status">Buscando un iPhone conectado…</p></div><button class="principal" id="i-analizar" hidden>Analizar</button></header>
+    <div class="pestanas" data-grupo="iphone" id="i-pestanas"></div>
+    <div class="desliza">
+      <div id="i-pasos"></div>
+      <div id="i-datos" hidden>
+        <div class="dos">
+          <article class="tarjeta"><h2>Espacio libre</h2><p class="cifra"><span id="i-libre">–</span> <small id="i-total"></small></p><div class="barra"><i id="i-uso"></i></div><p class="nota">Lo que dice el iPhone en Almacenamiento.</p></article>
+          <article class="tarjeta"><h2>En qué se va</h2><div class="reparto" id="i-reparto" aria-hidden="true"></div><div class="leyenda" id="i-leyenda"></div></article>
+        </div>
+        <h2>Dónde más puedes ganar espacio</h2>
+        <div id="i-lista"></div>
+      </div>
+    </div>
+  </section>
+  <section id="v-iapps" hidden>
+    <header class="fila"><div><h1>iPhone</h1><p id="j-estado" role="status">Las apps de tu iPhone y lo que ocupa cada una con sus datos.</p></div><button class="principal" id="j-analizar" hidden>Analizar</button></header>
+    <div class="pestanas" data-grupo="iphone"></div>
+    <div class="pestanas"><div class="opciones" role="group" aria-label="Qué apps ver"><button data-iuso="todas">Todas</button><button data-iuso="30">Más de 1 mes sin abrir</button><button data-iuso="90">3 meses</button><button data-iuso="nada">Sin fecha</button></div><div class="opciones" role="group" aria-label="Ordenar por"><button data-iorden="bytes">Tamaño</button><button data-iorden="uso">Último uso</button><button data-iorden="nombre">Nombre</button></div></div>
+    <div class="desliza" id="j-lista"></div>
+  </section>
   <section id="v-historial" hidden>
     <header class="fila"><div><h1>Historial</h1><p data-win="Lo que has limpiado con CleanBOX. Lo que siga en la Papelera de reciclaje puedes restaurarlo desde ella.">Lo que has limpiado con CleanBOX. Puedes devolver a su sitio lo que siga en la Papelera.</p></div><button id="vaciar">Vaciar historial</button></header>
     <div class="desliza" id="historial"></div>

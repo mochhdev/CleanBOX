@@ -22,12 +22,21 @@
     await espera(() => /No se ha podido actualizar/.test(dialogo()), "rechazo"); await di(dialogo()); await ok(/firma/.test(dialogo()), "no instala una versión sin la firma de CleanBOX"); await cierra();
     if (!q("#lista .cache")) q("#analizar").click(); await espera(() => q("#lista .cache"), "primera caché"); await listo(); await di(texto("#lista"));
     const visibles = [...q("#menu").children].filter((b) => b.offsetParent).map((b) => b.dataset.id).join();
-    await ok(visibles === "resumen,limpiar,archivos,apps,virus,fondo", `el menú no lleva Time Machine (${visibles})`);
+    await ok(visibles === "resumen,limpiar,archivos,apps,virus,fondo,iphone", `el menú no lleva Time Machine (${visibles})`);
     await ok(!q(".riesgo input:checked") && !q(".decide input:checked"), "lo que tiene riesgo sale sin marcar");
     window.contarProteccion(await invoca("proteger_prueba", { ruta: "Documents/Codex" })); await cierra(); await listo();
     await niega("proteger_prueba", { ruta: "." }, "deja proteger todo el usuario");
     q("[data-id=resumen]").click(); await espera(() => /2 elementos/.test(fila("#r-lista", "Papelera").innerText), "resumen"); await di(texto("#v-resumen")); await ok(/Disco /.test(q("#discos").innerText), "el resumen enseña el otro disco"); await captura("resumen");
     await ok(!fila("#r-lista", "Time Machine"), "el resumen no lleva Time Machine");
+    // El iPhone es inventado: sale de pruebas/iphone.json.
+    q("[data-id=iphone]").click(); await ok(/Conecta el iPhone por cable/.test(q("#i-pasos").innerText) && q("#i-analizar").hidden, "sin iPhone enseña los pasos y no deja analizar");
+    await espera(() => !q("#i-analizar").hidden, "iPhone conectado"); await ok(!q("#i-pasos").children.length, "al conectarlo desaparecen los pasos");
+    q("#i-analizar").click(); await espera(() => /10 apps/.test(q("#i-estado").textContent), "iPhone leído"); await di(q("#v-iphone").innerText.replace(/\n+/g, " | "));
+    await ok(/47 GB/.test(q("#i-libre").textContent) && /11,\d GB/.test(fila("#i-lista", "Fotos y vídeos").innerText) && fila("#i-lista", "Vídeos cortos"), "el resumen del iPhone dice en qué se va el espacio");
+    fila("#i-lista", "sin abrir").querySelector("button").click(); await ok(!q("#v-iapps").hidden && fila("#j-lista", "Juego viejo") && !fila("#j-lista", "Navegador") && !fila("#j-lista", "Banco"), "iPhone: las que llevan meses sin abrir, sin contar las que no tienen fecha");
+    q("[data-iuso=nada]").click(); await ok(fila("#j-lista", "Banco") && !fila("#j-lista", "Juego viejo"), "iPhone: las que no tienen fecha van aparte");
+    q("[data-iuso=todas]").click(); q("[data-iorden=nombre]").click(); await ok(/^Banco/.test(q("#j-lista").innerText.trim()) && !fila("#j-lista", "Fotos y"), "iPhone: se ordena por nombre");
+    await captura("iphone"); q("[data-id=resumen]").click();
     q("[data-id=limpiar]").click(); await captura("limpiar");
     await ok(q("#c-npm")?.checked && q("#c-nuget") && !q("#c-nuget").checked, "marcadas solo las seguras");
     q("#revisar").click(); await abierto("confirmación"); await di(dialogo()); await captura("confirmar"); q("#d-si").click();

@@ -3,6 +3,7 @@
 Notas para quien quiera leer o cambiar el código. App para ver qué ocupa espacio y decidir qué limpiar. La parte de Mac está completa (cachés, archivos grandes, apps, segundo plano, Time Machine, protecciones, historial, ajustes y borrar CleanBOX). Versión 1.0.0.
 
 - `crates/nucleo/`: mide, protege, borra y guarda el historial (Rust). Lo único que borra es `limpiar.rs`; las protecciones del usuario están en `proteger.rs`; quitar CleanBOX, en `desinstalar.rs`.
+- `crates/iphone/`: iPhone por cable. `pantalla.rs` decide si se puede tocar, `almacen.rs` entiende la lista de Almacenamiento y `telefono.rs` se conecta, lee y toca.
 - `catalogo/mac.toml`: una ficha por caché.
 - `app/src-tauri/`: une las pantallas con el núcleo (Tauri).
 - `app/ui/`: pantallas en HTML, CSS y TypeScript.
@@ -64,6 +65,13 @@ Solo lectura en este Mac (27 de diciembre): 38 apps y 46,6 GB medidos en 5-7 s; 
 - Time Machine aconseja según el espacio libre, señala las copias de más de 48 horas y crea puntos de restauración con `tmutil localsnapshot`.
 - Los símbolos del menú están en `MENU` (`app.ts`); las animaciones solo mueven y giran, y se apagan con "Reducir movimiento".
 - Probado en la app real con cosas creadas para eso: cerrar un programa, mover una app y su caché a la Papelera, y borrar una copia. Ninguna pidió contraseña.
+
+## iPhone (en desarrollo, rama `iphone`)
+
+- **Base:** `iphone-control` e `idevice`, con licencia MIT y fijados a un código revisado. Antes de subir de versión hay que volver a revisarlos. Necesita iOS 27, Modo desarrollador y la pieza de desarrollo de Apple, que de momento solo se toma de Xcode.
+- **Tocar:** siempre con `Telefono::tocar`. Lee la pantalla, exige la app y los textos esperados y el nombre exacto del botón, y pregunta al iPhone qué hay en ese punto. Ante cualquier duda, para.
+- **Tamaños:** se leen en Ajustes. Los que da el cable no coinciden: WhatsApp salía con 1,15 GB y ocupaba 9,39. Leer 128 apps tardó 40 s.
+- **Pruebas:** con `CLEANBOX_CASA` el iPhone sale de `pruebas/iphone.json` y nunca se usa uno real. `cargo run -p iphone --example almacen` lee el conectado sin borrar nada.
 
 ## Logo
 

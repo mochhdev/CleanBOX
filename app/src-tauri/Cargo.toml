@@ -12,6 +12,7 @@ tauri-build = "2"
 
 [dependencies]
 nucleo = { path = "../../crates/nucleo" }
+iphone = { path = "../../crates/iphone" }
 serde = { version = "1", features = ["derive"] }
 tauri = "2"
 rfd = "0.18"

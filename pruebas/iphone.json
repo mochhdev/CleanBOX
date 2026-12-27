@@ -1,0 +1,67 @@
+{
+ "estado": {
+  "paso": "listo",
+  "ios": "27.2.1"
+ },
+ "almacen": {
+  "total": 128000000000,
+  "libre": 47450000000,
+  "apps_bytes": 43030000000,
+  "fotos": 11450000000,
+  "ios": 14990000000,
+  "sistema": 10740000000,
+  "entera": true,
+  "apps": [
+   {
+    "nombre": "Fotos",
+    "bytes": 11450000000,
+    "uso": "23/12/26"
+   },
+   {
+    "nombre": "Mensajes de prueba",
+    "bytes": 9290000000,
+    "uso": "hoy"
+   },
+   {
+    "nombre": "Vídeos cortos",
+    "bytes": 5350000000,
+    "uso": "hoy"
+   },
+   {
+    "nombre": "Navegador",
+    "bytes": 2480000000,
+    "uso": "ayer"
+   },
+   {
+    "nombre": "Juego viejo",
+    "bytes": 1800000000,
+    "uso": "2/3/26"
+   },
+   {
+    "nombre": "Editor de fotos",
+    "bytes": 1200000000,
+    "uso": "15/8/26"
+   },
+   {
+    "nombre": "Mapas de prueba",
+    "bytes": 670000000,
+    "uso": "anteayer"
+   },
+   {
+    "nombre": "Música",
+    "bytes": 640000000,
+    "uso": "20/11/26"
+   },
+   {
+    "nombre": "Banco",
+    "bytes": 310000000,
+    "uso": null
+   },
+   {
+    "nombre": "Linterna",
+    "bytes": 25000,
+    "uso": null
+   }
+  ]
+ }
+}

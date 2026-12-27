@@ -1,3 +1,5 @@
+import { abrirIphone, prepararIphone } from "./iphone.js";
+
 type Grupo = "segura" | "decide" | "riesgo" | "desconocida";
 type Modo = "papelera" | "definitivo";
 type Aspecto = "automatico" | "titanio" | "gris";
@@ -65,6 +67,7 @@ const MENU: [string, string, string][] = [
   ["virus", "Virus", '<path class="t" d="M12 3l7.500 2.800v5.700c0 4.600-3.100 7.900-7.500 9.500-4.400-1.600-7.500-4.900-7.500-9.500V5.800z"/><path d="M12 3l7.500 2.800v5.700c0 4.600-3.100 7.900-7.500 9.500-4.400-1.600-7.500-4.900-7.500-9.500V5.800z"/><path class="m escribe" d="M8.800 12l2.300 2.300 4.200-4.500"/>'],
   ["fondo", "Memoria", '<path d="M8 6.500V6a2.500 2.500 0 0 1 2.500-2.500h8A2.500 2.500 0 0 1 21 6v6a2.500 2.500 0 0 1-2.500 2.500H18"/><g class="m asoma"><rect class="t" x="3" y="9" width="12.500" height="11" rx="2.500"/><rect x="3" y="9" width="12.500" height="11" rx="2.500"/><path d="M3 12.700h12.500"/></g>'],
   ["tm", "Time Machine", '<circle class="t" cx="12" cy="12" r="8.500"/><path d="M4.200 8.600A8.500 8.500 0 1 1 3.500 12M4 4.500v4.300h4.300"/><path class="m atras" d="M12 7.500V12l3 2"/>'],
+  ["iphone", "iPhone", '<rect class="t" x="6.500" y="2.800" width="11" height="18.400" rx="2.800"/><rect x="6.500" y="2.800" width="11" height="18.400" rx="2.800"/><path class="m isla" d="M10.500 5.600h3"/><path d="M10.800 18.400h2.400"/>'],
   ["historial", "Historial", '<path d="M4 6.500l1.300 1.300L8 5M4 12.500l1.300 1.300L8 11M4 18.500l1.300 1.300L8 17"/><path class="m escribe" d="M12 6.500h8M12 12.500h8M12 18.500h5"/>'],
   ["ajustes", "Ajustes", '<g class="m rueda"><path class="t" d="M10.3 5.6L10.5 3.1L13.5 3.1L13.7 5.6L15.3 6.3L17.2 4.7L19.3 6.8L17.7 8.7L18.4 10.3L20.9 10.5L20.9 13.5L18.4 13.7L17.7 15.3L19.3 17.2L17.2 19.3L15.3 17.7L13.7 18.4L13.5 20.9L10.5 20.9L10.3 18.4L8.7 17.7L6.8 19.3L4.7 17.2L6.3 15.3L5.6 13.7L3.1 13.5L3.1 10.5L5.6 10.3L6.3 8.7L4.7 6.8L6.8 4.7L8.7 6.3z"/><path d="M10.3 5.6L10.5 3.1L13.5 3.1L13.7 5.6L15.3 6.3L17.2 4.7L19.3 6.8L17.7 8.7L18.4 10.3L20.9 10.5L20.9 13.5L18.4 13.7L17.7 15.3L19.3 17.2L17.2 19.3L15.3 17.7L13.7 18.4L13.5 20.9L10.5 20.9L10.3 18.4L8.7 17.7L6.8 19.3L4.7 17.2L6.3 15.3L5.6 13.7L3.1 13.5L3.1 10.5L5.6 10.3L6.3 8.7L4.7 6.8L6.8 4.7L8.7 6.3z"/><circle cx="12" cy="12" r="2.800"/></g>'],
 ];
@@ -75,9 +78,10 @@ const PESTANAS: Record<string, [string, string][]> = {
   limpiar: [["caches", "Cachés"], ["proyectos", "Proyectos"], ["papelera", PAPELERA]],
   archivos: [["archivos", "Grandes"], ["duplicados", "Duplicados"], ["mapa", "Mapa del disco"]],
   apps: [["apps", "Instaladas"], ["restos", "Restos de otras"]],
+  iphone: [["iphone", "Resumen"], ["iapps", "Apps"]],
 };
 /** La última pestaña que se vio en cada apartado. */
-const ultima: Record<string, string> = { limpiar: "caches", archivos: "archivos", apps: "apps" };
+const ultima: Record<string, string> = { limpiar: "caches", archivos: "archivos", apps: "apps", iphone: "iphone" };
 const apartado = (id: string): string => Object.keys(PESTANAS).find((g) => PESTANAS[g]!.some(([p]) => p === id)) ?? id;
 const GRUPOS: [Grupo, string][] = [["segura", "Se crean de nuevo solas"], ["decide", "Decide tú"], ["riesgo", "Con más riesgo"], ["desconocida", "No las conozco"]];
 
@@ -112,7 +116,7 @@ function nodo(etiqueta: string, clase = "", texto = ""): HTMLElement {
 }
 
 function ver(id: string): void {
-  const propias = ["resumen", "caches", "proyectos", "archivos", "duplicados", "mapa", "apps", "restos", "papelera", "virus", "fondo", "tm", "historial", "ajustes"];
+  const propias = ["resumen", "caches", "proyectos", "archivos", "duplicados", "mapa", "apps", "restos", "papelera", "virus", "fondo", "tm", "iphone", "iapps", "historial", "ajustes"];
   for (const p of propias) $(`v-${p}`).hidden = id !== p;
   const grupo = apartado(id);
   if (grupo in ultima) ultima[grupo] = id;
@@ -125,6 +129,7 @@ function ver(id: string): void {
   if (id === "papelera") void intentar(verPapelera);
   if (id === "fondo") void intentar(listarProgramas);
   if (id === "tm") void intentar(listarCopias);
+  abrirIphone(id);
   if (id === "ajustes" && !enWindows) void intentar(verPermisos);
   if (id === "virus" && enWindows) void intentar(verDefensa);
 }
@@ -1651,6 +1656,7 @@ window.addEventListener("focus", () => {
   if (enWindows && !$("v-virus").hidden) void verDefensa().catch(() => undefined);
   if (!enWindows && !$("v-ajustes").hidden) void verPermisos().catch(() => undefined);
 });
+prepararIphone({ invoke, Channel, $, nodo, dato, caja, boton, tam, dia, ver, intentar });
 ver("resumen");
 sumar();
 pintarArchivos();
