@@ -2,16 +2,29 @@
 use crate::almacen::{self, Almacen, Trozo};
 use crate::pantalla::{limpio, Como, Elemento, Pantalla, Parada, Paso};
 use ictl_ax::tree::trait_bit;
-use ictl_device::{apps::bundle_of_process, AppInfo, Button, Device, DeviceError, ScreenSize, Tunnel, LOW_BANDWIDTH_BITRATE};
+use ictl_device::{ddi, apps::bundle_of_process, AppInfo, Button, Device, DeviceError, ScreenSize, Tunnel, LOW_BANDWIDTH_BITRATE};
 use serde::Serialize;
 use std::collections::{BTreeSet, HashMap};
-use std::path::Path;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::OnceLock;
 use std::time::Duration;
 
 pub(crate) const AJUSTES: &str = "com.apple.Preferences";
 /// La pieza de desarrollo de Apple que deja Xcode. Sin ella no se puede ver ni tocar la pantalla.
 const PIEZA: &str = "/Library/Developer/DeveloperDiskImages/iOS_DDI/Restore";
+/// Dónde la guarda CleanBOX en los equipos sin Xcode. Lo dice la app al arrancar.
+pub static PIEZA_PROPIA: OnceLock<PathBuf> = OnceLock::new();
+
+fn pieza() -> Option<PathBuf> {
+    [Some(PathBuf::from(PIEZA)), PIEZA_PROPIA.get().cloned()].into_iter().flatten().find(|r| ddi::cache_complete(r, &ddi::FILES))
+}
+
+/// La descarga de donde la toman las herramientas libres para iPhone. Es de Apple y el iPhone comprueba su firma: si alguien la cambia, no la acepta.
+pub async fn bajar_pieza() -> Result<(), String> {
+    let donde = PIEZA_PROPIA.get().ok_or("No sé dónde guardar la pieza de Apple.")?;
+    ddi::ensure_cache(donde, ddi::DEFAULT_BASE_URL, &ddi::FILES).await.map(|_| ()).map_err(|_| "No se ha podido descargar la pieza de Apple. Comprueba la conexión a internet y vuelve a intentarlo.".into())
+}
 const ESPERA: Duration = Duration::from_secs(8);
 
 pub struct Telefono {
@@ -32,6 +45,8 @@ pub enum Paso0 {
     Bloqueado,
     Antiguo,
     Desarrollador,
+    /// Falta la pieza de Apple en este equipo.
+    Pieza,
     Listo,
 }
 
@@ -75,6 +90,8 @@ pub async fn estado() -> Estado {
         Paso0::Antiguo
     } else if !d.developer_mode_enabled().await.unwrap_or(false) {
         Paso0::Desarrollador
+    } else if pieza().is_none() {
+        Paso0::Pieza
     } else {
         Paso0::Listo
     };
@@ -123,11 +140,11 @@ impl Telefono {
         let mut tunel = equipo.open_tunnel().await.map_err(e)?;
         if tunel.ddi_mounted().await.map_err(e)?.is_none() {
             // Se quita al reiniciar el iPhone. Solo se usa la que ya esté en este equipo.
-            if !Path::new(PIEZA).exists() {
+            let Some(pieza) = pieza() else {
                 tunel.close().await;
-                return Err("Falta una pieza de Apple para manejar el iPhone, que viene con Xcode.".into());
-            }
-            tunel.mount_ddi(Path::new(PIEZA)).await.map_err(e)?;
+                return Err("Falta la pieza de Apple para manejar el iPhone.".into());
+            };
+            tunel.mount_ddi(&pieza).await.map_err(e)?;
             tunel.close().await;
             tunel = equipo.open_tunnel().await.map_err(e)?;
         }

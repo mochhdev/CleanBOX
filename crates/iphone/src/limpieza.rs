@@ -317,6 +317,47 @@ pub async fn ensayar(t: &mut Telefono, id: &str) -> Result<Option<u64>, String> 
     Ok(antes)
 }
 
+const WHATSAPP: &str = "net.whatsapp.WhatsApp";
+const GRANDES: &str = "De más de 5 MB";
+
+/// Deja WhatsApp en su lista de archivos que más ocupan, para que el usuario elija allí. No toca nada más.
+/// Devuelve lo que ocupan los grandes, si lo dice. `None` si se ha parado.
+pub async fn whatsapp(t: &mut Telefono, parar: &AtomicBool) -> Result<Option<Grandes>, String> {
+    if !instaladas().await?.contains(WHATSAPP) {
+        return Err("No tienes WhatsApp en este iPhone.".into());
+    }
+    t.de_cero(WHATSAPP, None).await?;
+    let paso = |ve: &str, boton: &str| Paso { app: WHATSAPP.into(), debe_haber: vec![ve.into()], boton: boton.into(), como: Como::Exacto, donde: None };
+    for (ve, boton, llega, abajo) in [("Tú", "Tú", "Editar perfil", false), ("Editar perfil", "Almacenamiento y datos", "Red", true), ("Almacenamiento y datos", "Libera espacio", "Libera espacio", false)] {
+        if parar.load(Ordering::Relaxed) {
+            return Ok(None);
+        }
+        t.entrar(&paso(ve, boton), llega, abajo).await.map_err(|e| e.to_string())?;
+    }
+    // La cifra tarda un poco en salir.
+    for _ in 0..25 {
+        if parar.load(Ordering::Relaxed) {
+            return Ok(None);
+        }
+        if let Some(n) = grandes(&t.ver().await.map_err(|e| e.to_string())?) {
+            return Ok(Some(Grandes { bytes: Some(n) }));
+        }
+        pausa(300).await;
+    }
+    Ok(Some(Grandes { bytes: None }))
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Grandes {
+    pub bytes: Option<u64>,
+}
+
+/// La cifra que va justo después de su título.
+fn grandes(p: &Pantalla) -> Option<u64> {
+    let i = p.elementos.iter().position(|e| limpio(&e.texto) == GRANDES)?;
+    p.elementos[i + 1..].iter().take(3).find_map(|e| cifra(&limpio(&e.texto)))
+}
+
 /// Las apps instaladas que se saben vaciar. No abre ninguna.
 pub async fn conocidas() -> Result<Vec<Medida>, String> {
     let hay = instaladas().await?;
@@ -438,6 +479,13 @@ mod pruebas {
         assert_eq!(de("spotify").ocupa(&p), Some(1_480_000_000));
         let p = pantalla("x", &[("Caché:. Borra la memoria caché para liberar espacio.", true)]);
         assert_eq!(de("tiktok").ocupa(&p), None);
+    }
+
+    #[test]
+    fn los_grandes_de_whatsapp() {
+        let p = pantalla(WHATSAPP, &[("40,47 GB de espacio libre", false), (GRANDES, false), ("3,06 GB", false), ("Reenviados muchas veces", false), ("9,3 MB", false)]);
+        assert_eq!(grandes(&p), Some(3_060_000_000));
+        assert_eq!(grandes(&pantalla(WHATSAPP, &[("40,47 GB", false)])), None);
     }
 
     #[test]

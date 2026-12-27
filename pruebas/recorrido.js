@@ -59,7 +59,12 @@
     q("#k-medir").click(); await ok(/No toques el iPhone/.test(dialogo()) && !q("#d-rueda").hidden, "iPhone: aviso con rueda mientras trabaja"); await espera(() => !q("#dialogo").open, "iPhone medido");
     await ok(!/Sin medir/.test(fila("#k-lista", "Telegram").innerText) && /Sin medir/.test(fila("#k-lista", "Vídeos cortos").innerText), "iPhone: la no marcada sigue sin medir"); fila("#k-lista", "Telegram").querySelector("input").click();
     pesta("Resumen"); fila("#i-lista", "Vídeos cortos").querySelector("button").click(); await ok(!q("#v-ilimpiar").hidden && fila("#k-lista", "Vídeos cortos").querySelector("input").checked, "iPhone: de Resumen a vaciar esa caché"); fila("#k-lista", "Vídeos cortos").querySelector("input").click();
-    pesta("Resumen"); q("#i-atajos").querySelectorAll("button")[1].click(); await ok(!q("#v-iapps").hidden, "iPhone: de Resumen a quitar apps"); pesta("Limpiar");
+    pesta("Archivos"); q("#ia-leer").click(); await espera(() => q("#ia-lista .dato") && !q("#dialogo").open, "carrete leído");
+    await ok(/^Vídeo del/.test(q("#ia-lista .dato").innerText.trim()) && /0,3 GB/.test(q("#ia-lista .dato").innerText) && /2 vídeos/.test(q("#ia-estado").textContent), "iPhone: enseña primero lo que más ocupa");
+    await ok(!q("#ia-rutas").children.length, "iPhone: sin rutas de apps que no tienes"); q("[data-itipo=foto]").click(); await ok(document.querySelectorAll("#ia-lista .dato").length === 1, "iPhone: separa fotos y vídeos"); q("[data-itipo=todo]").click();
+    q("#ia-lista .dato").querySelectorAll("button")[1].click(); await espera(() => !q("#dialogo").open, "copia guardada");
+    q("#ia-whatsapp button").click(); await espera(() => /Ya puedes elegir/.test(dialogo()), "WhatsApp abierto"); await ok(/3,1 GB/.test(dialogo()), "iPhone: WhatsApp dice lo que ocupan sus archivos grandes"); q("#d-no").click();
+    pesta("Resumen"); q("#i-atajos").querySelectorAll("button")[2].click(); await ok(!q("#v-iapps").hidden, "iPhone: de Resumen a quitar apps"); pesta("Limpiar");
     await ok(!q("#k-lista input:checked") && !q("#j-lista input:checked") && q("#v-ilimpiar [data-irevisar]").disabled, "iPhone: nada sale marcado");
     fila("#k-lista", "Telegram").querySelector("input").click(); pesta("Apps"); q("[data-iorden=bytes]").click();
     for (const n of ["Vídeos cortos", "Juego viejo", "Linterna"]) fila("#j-lista", n).querySelector("input").click();

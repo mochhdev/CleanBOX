@@ -82,5 +82,40 @@
    "bytes": 674900000,
    "motivo": null
   }
- ]
+ ],
+ "archivos": {
+  "videos": 2,
+  "videos_bytes": 460000000,
+  "fotos": 1,
+  "fotos_bytes": 12000000,
+  "mayores": [
+   {
+    "ruta": "/DCIM/100APPLE/IMG_0001.MOV",
+    "nombre": "IMG_0001.MOV",
+    "bytes": 337000000,
+    "fecha": 1754224320,
+    "video": true,
+    "mini": null
+   },
+   {
+    "ruta": "/DCIM/100APPLE/IMG_0002.MOV",
+    "nombre": "IMG_0002.MOV",
+    "bytes": 123000000,
+    "fecha": 1767000000,
+    "video": true,
+    "mini": null
+   },
+   {
+    "ruta": "/DCIM/100APPLE/IMG_0003.HEIC",
+    "nombre": "IMG_0003.HEIC",
+    "bytes": 12000000,
+    "fecha": 1760000000,
+    "video": false,
+    "mini": null
+   }
+  ]
+ },
+ "whatsapp": {
+  "bytes": 3060000000
+ }
 }

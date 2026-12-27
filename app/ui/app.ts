@@ -78,7 +78,7 @@ const PESTANAS: Record<string, [string, string][]> = {
   limpiar: [["caches", "Cachés"], ["proyectos", "Proyectos"], ["papelera", PAPELERA]],
   archivos: [["archivos", "Grandes"], ["duplicados", "Duplicados"], ["mapa", "Mapa del disco"]],
   apps: [["apps", "Instaladas"], ["restos", "Restos de otras"]],
-  iphone: [["iphone", "Resumen"], ["ilimpiar", "Limpiar"], ["iapps", "Apps"]],
+  iphone: [["iphone", "Resumen"], ["ilimpiar", "Limpiar"], ["iarchivos", "Archivos"], ["iapps", "Apps"]],
 };
 /** La última pestaña que se vio en cada apartado. */
 const ultima: Record<string, string> = { limpiar: "caches", archivos: "archivos", apps: "apps", iphone: "iphone" };
@@ -116,7 +116,7 @@ function nodo(etiqueta: string, clase = "", texto = ""): HTMLElement {
 }
 
 function ver(id: string): void {
-  const propias = ["resumen", "caches", "proyectos", "archivos", "duplicados", "mapa", "apps", "restos", "papelera", "virus", "fondo", "tm", "iphone", "ilimpiar", "iapps", "historial", "ajustes"];
+  const propias = ["resumen", "caches", "proyectos", "archivos", "duplicados", "mapa", "apps", "restos", "papelera", "virus", "fondo", "tm", "iphone", "ilimpiar", "iarchivos", "iapps", "historial", "ajustes"];
   for (const p of propias) $(`v-${p}`).hidden = id !== p;
   const grupo = apartado(id);
   if (grupo in ultima) ultima[grupo] = id;

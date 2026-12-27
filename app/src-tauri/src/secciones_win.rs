@@ -380,7 +380,7 @@ pub(super) fn de_apps(vistos: &Vistos, id: &str) -> Res<Option<PathBuf>> {
     }
 }
 
-pub(super) fn senalar(ruta: &Path) -> Res<()> {
+pub(crate) fn senalar(ruta: &Path) -> Res<()> {
     if casa_falsa().is_some() {
         return Ok(());
     }
@@ -403,6 +403,10 @@ pub async fn abrir_ajustes(panel: Panel) -> Res<()> {
 #[tauri::command]
 pub async fn abrir_papelera() -> Res<()> {
     aparte(|| abrir(OsStr::new("shell:RecycleBinFolder"))).await
+}
+
+pub fn abrir_archivo(r: &Path) -> Res<()> {
+    abrir(r.as_os_str())
 }
 
 pub fn abrir_web(url: &str) -> Res<()> {

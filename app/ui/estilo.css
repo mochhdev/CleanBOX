@@ -121,3 +121,4 @@ html:not([data-equipo=windows]) [data-solo=windows],[data-equipo=windows] [data-
 .atajos{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 22px}
 .siempre{background:light-dark(#b3261e14,#e5484d1f)}.siempre .ojo{color:light-dark(#a11d16,#ff9d95)!important;font-weight:600}.opciones .siempre-si[aria-pressed=true]{background:light-dark(#b3261e,#b9322b);border-color:transparent;color:#fff}
 #j-aviso{margin:0 0 12px;color:var(--ojo)}#j-aviso[hidden]{display:none}.senalada{outline:2px solid var(--tinta);outline-offset:-2px;border-radius:14px}
+.mini{flex:none;width:54px;height:54px;border-radius:10px;object-fit:cover;background:var(--pista)}#ia-carrete .fila{align-items:center;margin:24px 0 6px}#ia-carrete .fila h2{margin:0}#ia-nota{margin:0 0 12px}

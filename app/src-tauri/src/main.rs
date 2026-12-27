@@ -543,6 +543,7 @@ fn main() {
             secciones::vaciar_papelera, secciones::quitar_de_papelera, secciones::permisos, secciones::novedades, secciones::pedir_permisos,
             secciones::recordar_permisos,
             movil::iphone_estado, movil::iphone_confiar, movil::iphone_modo, movil::iphone_analizar, movil::iphone_parar, movil::iphone_caches, movil::iphone_medir, movil::iphone_limpiar,
+            movil::iphone_pieza, movil::iphone_archivos, movil::iphone_ver, movil::iphone_guardar, movil::iphone_whatsapp,
             #[cfg(not(windows))]
             secciones::listar_copias,
             #[cfg(not(windows))]
@@ -572,6 +573,9 @@ fn main() {
             engorda
         ])
         .setup(|_app| {
+            if let Ok(d) = _app.path().app_data_dir() {
+                let _ = ::iphone::telefono::PIEZA_PROPIA.set(d.join("pieza-iphone"));
+            }
             // En portátiles pequeños la ventana no cabe y la barra de tareas taparía los botones.
             #[cfg(windows)]
             if let Some(v) = _app.get_webview_window("main") {

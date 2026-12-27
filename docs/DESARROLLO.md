@@ -68,12 +68,13 @@ Solo lectura en este Mac (27 de diciembre): 38 apps y 46,6 GB medidos en 5-7 s; 
 
 ## iPhone (en desarrollo, rama `iphone`)
 
-- **Base:** `iphone-control` e `idevice`, con licencia MIT y fijados a un código revisado. Antes de subir de versión hay que volver a revisarlos. Necesita iOS 27, Modo desarrollador y la pieza de desarrollo de Apple, que de momento solo se toma de Xcode.
+- **Base:** `iphone-control` e `idevice`, con licencia MIT y fijados a un código revisado. Antes de subir de versión hay que volver a revisarlos. Necesita iOS 27, Modo desarrollador y la pieza de desarrollo de Apple: la de Xcode o, si no está, la que se descarga al pulsar el botón, en los datos de CleanBOX. Windows, aparcado por decisión del usuario (27-12-2026).
 - **Tocar:** siempre con `Telefono::tocar`. Lee la pantalla, exige la app y los textos esperados y el nombre exacto del botón, y pregunta al iPhone qué hay en ese punto. Ante cualquier duda, para.
 - **Borrar:** `limpieza.rs`. Toca el botón una sola vez, espera la pregunta exacta del iPhone y solo entonces acepta. Si pregunta otra cosa, cancela. Quitar una app se comprueba en la lista de apps por cable, no en la pantalla.
 - **Cachés:** una ficha por app en `catalogo/iphone.toml`. Para probar una nueva sin borrar: `cargo run -p iphone --example medir ensayo ID`, que llega a la pregunta y pulsa Cancelar.
 - **Ficha nueva:** `cargo run -p iphone --example explora APP [enlace:URL] [BOTÓN | + | entra:BOTÓN]` recorre una app y enseña lo que hay; se niega a tocar botones de borrar. `marcos TEXTO` da el texto entero y la posición. Un enlace directo ahorra casi todo el tiempo. Hay que esperar a que termine: Telegram tarda más de 12 s, y si se corta pierde el enlace.
-- **Miradas y sin ficha:** Instagram, WhatsApp y Drive no tienen botón para vaciar la caché. Amazon corta la lectura de pantalla y AliExpress da los botones cambiados de sitio, así que no se tocan. Chrome solo ofrece borrar junto con pestañas y datos de sitios: sin resolver.
+- **Miradas y sin ficha:** Instagram, WhatsApp y Drive no tienen botón para vaciar la caché. Amazon corta la lectura de pantalla y AliExpress da los botones cambiados de sitio, así que no se tocan. Chrome mezcla la caché con pestañas y sesiones y solo libera unos 200 MB: fuera.
+- **Archivos:** `archivos.rs` lee el carrete por cable (AFC): tamaño, fecha y miniatura, en unos 3 s. Solo lee y copia; borrar por ahí dejaría Fotos con huecos. En WhatsApp se abre su lista de archivos grandes y elige el usuario.
 - **Historial:** lo del iPhone va como `apps` con `iphone: true`. Con un tipo nuevo, la 1.3.0 daría el historial por dañado.
 - **Tamaños:** se leen en Ajustes. Los que da el cable no coinciden: WhatsApp salía con 1,15 GB y ocupaba 9,39. Leer 128 apps tardó 40 s.
 - **Pruebas:** con `CLEANBOX_CASA` el iPhone sale de `pruebas/iphone.json` y nunca se usa uno real. `cargo run -p iphone --example almacen` lee el conectado sin borrar nada.

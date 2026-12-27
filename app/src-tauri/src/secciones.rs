@@ -928,6 +928,12 @@ fn abrir(args: &[&str]) -> Res<()> {
     if e.success() { Ok(()) } else { Err("macOS no ha podido abrirlo.".into()) }
 }
 
+/// Con el programa que use para eso, como al hacer doble clic.
+#[cfg(not(windows))]
+pub fn abrir_archivo(r: &Path) -> Res<()> {
+    abrir(&[r.to_str().ok_or("Ruta rara")?])
+}
+
 #[cfg(not(windows))]
 pub fn abrir_web(url: &str) -> Res<()> {
     abrir(&[url])
@@ -941,7 +947,7 @@ fn de_apps(vistos: &Vistos, id: &str) -> Res<Option<PathBuf>> {
 }
 
 #[cfg(not(windows))]
-fn senalar(ruta: &Path) -> Res<()> {
+pub(crate) fn senalar(ruta: &Path) -> Res<()> {
     abrir(&["-R", &ruta.to_string_lossy()])
 }
 

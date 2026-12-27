@@ -2,12 +2,14 @@
 use crate::{anotar_en, aparte, casa, casa_falsa, Res};
 use ::iphone::almacen::Almacen;
 use ::iphone::limpieza::{self, Accion, Aviso, Medida, Tarea};
+use ::iphone::archivos;
 use ::iphone::correr;
 use ::iphone::telefono::{self, Telefono};
 use nucleo::datos::{Limpieza, Tipo};
 use nucleo::limpiar::{Estado, Hecho, Modo};
 use serde_json::Value;
 use std::cell::Cell;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use tauri::{ipc::Channel, AppHandle, State};
@@ -30,6 +32,8 @@ struct Visto {
     apps: Vec<String>,
     caches: Vec<(String, String)>,
     libre: u64,
+    /// Rutas de las fotos y vídeos enseñados.
+    archivos: Vec<String>,
 }
 
 const OCUPADO: &str = "CleanBOX ya está usando el iPhone. Espera a que termine.";
@@ -62,6 +66,12 @@ pub async fn iphone_confiar() -> Res<()> {
 #[tauri::command]
 pub async fn iphone_modo() -> Res<()> {
     if casa_falsa().is_some() { Ok(()) } else { aparte(|| correr(telefono::ensenar_modo())?).await }
+}
+
+/// Descarga la pieza de Apple. Solo cuando el usuario lo pide.
+#[tauri::command]
+pub async fn iphone_pieza() -> Res<()> {
+    if casa_falsa().is_some() { Ok(()) } else { aparte(|| correr(telefono::bajar_pieza())?).await }
 }
 
 /// Abre Ajustes en el iPhone y lee el espacio de cada app. `null` si se ha parado.
@@ -147,6 +157,119 @@ pub async fn iphone_medir(trabajo: State<'_, Trabajo>, ids: Vec<String>, marcha:
             r
         })??;
         valor(r)
+    })
+    .await
+}
+
+/// Las fotos y vídeos que más ocupan, con su miniatura. Solo lee por cable. `null` si se ha parado.
+#[tauri::command]
+pub async fn iphone_archivos(trabajo: State<'_, Trabajo>, marcha: Channel<usize>) -> Res<Value> {
+    use base64::Engine;
+    let m = trabajo.0.clone();
+    let recuerda = |m: &Marcha, v: &Value| {
+        let rutas = v["mayores"].as_array().into_iter().flatten().filter_map(|a| a["ruta"].as_str().map(String::from)).collect();
+        m.visto.lock().map(|mut x| x.archivos = rutas).map_err(|e| e.to_string())
+    };
+    if let Some(v) = falso("archivos") {
+        recuerda(&m, &v)?;
+        return Ok(v);
+    }
+    aparte(move || {
+        let _uno = m.ocupado.try_lock().map_err(|_| OCUPADO)?;
+        m.parar.store(false, Ordering::Relaxed);
+        let r = correr(async {
+            let Some(c) = archivos::leer(&m.parar, |n| {
+                let _ = marcha.send(n);
+            })
+            .await?
+            else {
+                return Ok::<_, String>(None);
+            };
+            let rutas: Vec<String> = c.mayores.iter().map(|a| a.ruta.clone()).collect();
+            // Sin miniaturas la lista sirve igual.
+            let minis = archivos::miniaturas(&rutas).await.unwrap_or_default();
+            Ok(Some((c, minis)))
+        })??;
+        let Some((c, minis)) = r else { return Ok(Value::Null) };
+        let mut v = valor(c)?;
+        for (a, mini) in v["mayores"].as_array_mut().into_iter().flatten().zip(minis) {
+            a["mini"] = mini.map(|b| base64::engine::general_purpose::STANDARD.encode(b)).into();
+        }
+        recuerda(&m, &v)?;
+        Ok(v)
+    })
+    .await
+}
+
+/// Un sitio libre para la copia. Si ya está ahí con otro nombre igual, añade un número: nunca pisa nada.
+fn sitio(carpeta: &Path, nombre: &str) -> PathBuf {
+    let (base, ext) = nombre.rsplit_once('.').unwrap_or((nombre, ""));
+    (2..).map(|n| if n == 2 { nombre.to_string() } else { format!("{base} ({}).{ext}", n - 1) }).map(|n| carpeta.join(n)).find(|r| !r.exists()).unwrap_or_default()
+}
+
+async fn copia(trabajo: &Trabajo, ruta: String, carpeta: PathBuf, marcha: Channel<u64>) -> Res<Option<PathBuf>> {
+    let m = trabajo.0.clone();
+    aparte(move || {
+        let _uno = m.ocupado.try_lock().map_err(|_| OCUPADO)?;
+        m.parar.store(false, Ordering::Relaxed);
+        if !m.visto.lock().map_err(|e| e.to_string())?.archivos.contains(&ruta) {
+            return Err("Ya no está en la lista. Actualízala.".into());
+        }
+        std::fs::create_dir_all(&carpeta).map_err(|e| format!("No puedo guardar la copia: {e}"))?;
+        let destino = sitio(&carpeta, ruta.rsplit('/').next().unwrap_or("copia"));
+        if casa_falsa().is_some() {
+            std::fs::write(&destino, "copia de prueba").map_err(|e| e.to_string())?;
+            return Ok(Some(destino));
+        }
+        let bien = correr(archivos::copiar(&ruta, &destino, &m.parar, |n| {
+            let _ = marcha.send(n);
+        }))??;
+        Ok(bien.then_some(destino))
+    })
+    .await
+}
+
+/// Lo trae a una carpeta temporal y lo abre. La copia anterior se borra al abrir otra.
+#[tauri::command]
+pub async fn iphone_ver(trabajo: State<'_, Trabajo>, ruta: String, marcha: Channel<u64>) -> Res<()> {
+    let carpeta = casa_falsa().unwrap_or_else(std::env::temp_dir).join("cleanbox-iphone");
+    let _ = std::fs::remove_dir_all(&carpeta);
+    match copia(&trabajo, ruta, carpeta, marcha).await? {
+        Some(r) => crate::secciones::abrir_archivo(&r),
+        None => Ok(()),
+    }
+}
+
+/// Guarda una copia en Descargas y la señala. Falso si se ha parado.
+#[tauri::command]
+pub async fn iphone_guardar(app: AppHandle, trabajo: State<'_, Trabajo>, ruta: String, marcha: Channel<u64>) -> Res<bool> {
+    use tauri::Manager;
+    let descargas = match casa_falsa() {
+        Some(c) => c.join("Downloads"),
+        None => app.path().download_dir().map_err(|e| e.to_string())?,
+    };
+    match copia(&trabajo, ruta, descargas.join("Fotos del iPhone"), marcha).await? {
+        Some(r) => crate::secciones::senalar(&r).map(|()| true),
+        None => Ok(false),
+    }
+}
+
+/// Deja WhatsApp abierto en Libera espacio y dice cuánto ocupan sus archivos grandes. No borra. `null` si se ha parado.
+#[tauri::command]
+pub async fn iphone_whatsapp(trabajo: State<'_, Trabajo>) -> Res<Value> {
+    if let Some(v) = falso("whatsapp") {
+        return Ok(v);
+    }
+    let m = trabajo.0.clone();
+    aparte(move || {
+        let _uno = m.ocupado.try_lock().map_err(|_| OCUPADO)?;
+        m.parar.store(false, Ordering::Relaxed);
+        correr(async {
+            let mut t = Telefono::conectar().await?;
+            let r = limpieza::whatsapp(&mut t, &m.parar).await;
+            t.cerrar().await;
+            valor(r?)
+        })?
     })
     .await
 }
