@@ -1300,6 +1300,7 @@ pub async fn mirar_disco(app: AppHandle, canal: Channel<u64>) -> Res<Crece> {
         let vistos = std::sync::atomic::AtomicU64::new(0);
         let fin = std::sync::atomic::AtomicBool::new(false);
         let m = mapa::Mirada { saltar: &saltar, vistos: &vistos };
+        let otros = nucleo::discos::otros(&casa);
         let hijos: Vec<mapa::Nodo> = std::thread::scope(|s| {
             s.spawn(|| {
                 while !fin.load(std::sync::atomic::Ordering::Relaxed) {
@@ -1308,6 +1309,7 @@ pub async fn mirar_disco(app: AppHandle, canal: Channel<u64>) -> Res<Crece> {
                 }
             });
             let mut v = Vec::new();
+            v.extend(otros.iter().filter_map(|d| Some(mapa::Nodo { nombre: nombre_disco(d), ..mapa::mirar(d, &m)? })).collect::<Vec<_>>());
             v.extend(mapa::mirar(&casa, &m).map(|n| mapa::Nodo { nombre: "Tu usuario".into(), ..n }));
             if casa_falsa().is_none() {
                 #[cfg(not(windows))]
@@ -1320,8 +1322,9 @@ pub async fn mirar_disco(app: AppHandle, canal: Channel<u64>) -> Res<Crece> {
         });
         let e = nucleo::espacio::espacio(&casa).map_err(|e| e.to_string())?;
         let usado = e.total.saturating_sub(e.libre);
-        let mio: u64 = hijos.iter().map(|h| h.bytes).sum();
-        let mut raiz = mapa::Nodo { nombre: EQUIPO.into(), bytes: usado.max(mio), hijos, ..Default::default() };
+        // Lo que falta por explicar es solo del disco principal: los demás se han mirado enteros.
+        let (fuera, mio) = hijos.iter().fold((0, 0), |(f, m), h| if otros.contains(&h.ruta) { (f + h.bytes, m) } else { (f, m + h.bytes) });
+        let mut raiz = mapa::Nodo { nombre: EQUIPO.into(), bytes: usado.max(mio) + fuera, hijos, ..Default::default() };
         raiz.hijos.push(mapa::Nodo { nombre: RESTO.into(), bytes: usado.saturating_sub(mio), ..Default::default() });
         raiz.hijos.sort_by_key(|h| std::cmp::Reverse(h.bytes));
         let ahora = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
@@ -1338,6 +1341,11 @@ pub async fn mirar_disco(app: AppHandle, canal: Channel<u64>) -> Res<Crece> {
         Ok(crece)
     })
     .await
+}
+
+/// `D:\` -> "Disco D:"
+pub fn nombre_disco(d: &Path) -> String {
+    format!("Disco {}", d.to_string_lossy().trim_end_matches('\\'))
 }
 
 const EQUIPO: &str = if cfg!(windows) { "Este equipo" } else { "Este Mac" };

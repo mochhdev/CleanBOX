@@ -1,5 +1,6 @@
 //! Archivos idénticos. Se comparan enteros, byte a byte: ni el nombre ni la fecha deciden.
 use crate::archivos::{carpetas, en_la_nube, oculto, BIBLIOTECAS, PAQUETES};
+use crate::discos::Aparte;
 use crate::limpiar::Huella;
 use rayon::prelude::*;
 use std::collections::{HashMap, HashSet};
@@ -52,7 +53,8 @@ pub fn buscar(usuario: &Path, minimo: u64) -> Busqueda {
     let (vistos, sin_permiso) = (Mutex::new(HashMap::<u64, Vec<Visto>>::new()), Mutex::new(Vec::new()));
     // Un archivo con dos nombres no es una copia.
     let inodos = Mutex::new(HashSet::new());
-    carpetas(usuario).par_iter().for_each(|(base, nombre)| {
+    let todas = carpetas(usuario);
+    todas.par_iter().for_each(|(base, nombre)| {
         let Ok(m) = fs::symlink_metadata(base) else { return };
         if !m.is_dir() {
             return;
@@ -61,7 +63,7 @@ pub fn buscar(usuario: &Path, minimo: u64) -> Busqueda {
             sin_permiso.lock().unwrap().push(*nombre);
             return;
         }
-        recorrer(base, m.dev(), minimo, &inodos, &vistos);
+        recorrer(base, m.dev(), minimo, &Aparte::de(usuario, base, &todas), &inodos, &vistos);
     });
     let candidatos: Vec<Vec<Visto>> = vistos.into_inner().unwrap().into_values().filter(|v| v.len() > 1).collect();
     let mut grupos: Vec<Grupo> = candidatos.into_par_iter().map(sin_repetir).flat_map_iter(separar).collect();
@@ -71,7 +73,7 @@ pub fn buscar(usuario: &Path, minimo: u64) -> Busqueda {
     Busqueda { grupos, sin_permiso }
 }
 
-fn recorrer(dir: &Path, volumen: u64, minimo: u64, inodos: &Mutex<HashSet<u64>>, vistos: &Mutex<HashMap<u64, Vec<Visto>>>) {
+fn recorrer(dir: &Path, volumen: u64, minimo: u64, aparte: &Aparte, inodos: &Mutex<HashSet<u64>>, vistos: &Mutex<HashMap<u64, Vec<Visto>>>) {
     let Ok(lista) = fs::read_dir(dir) else { return };
     let mut dentro = Vec::new();
     for e in lista.flatten() {
@@ -84,14 +86,14 @@ fn recorrer(dir: &Path, volumen: u64, minimo: u64, inodos: &Mutex<HashSet<u64>>,
         if m.is_dir() {
             let ext = ruta.extension().map(|x| x.to_string_lossy().to_lowercase()).unwrap_or_default();
             // Lo de dentro de una app, una biblioteca o las dependencias de un proyecto se repite a propósito.
-            if !crate::proyectos::es_generada(&nombre) && !PAQUETES.contains(&ext.as_str()) && !BIBLIOTECAS.contains(&ext.as_str()) {
+            if !crate::proyectos::es_generada(&nombre) && !PAQUETES.contains(&ext.as_str()) && !BIBLIOTECAS.contains(&ext.as_str()) && !aparte.salta(&ruta) {
                 dentro.push(ruta);
             }
         } else if m.is_file() && m.len() >= minimo && (cfg!(windows) || inodos.lock().unwrap().insert(m.ino())) {
             vistos.lock().unwrap().entry(m.len()).or_default().push(Visto { ruta, modificado: m.mtime(), bytes: m.blocks() * 512 });
         }
     }
-    dentro.par_iter().for_each(|d| recorrer(d, volumen, minimo, inodos, vistos));
+    dentro.par_iter().for_each(|d| recorrer(d, volumen, minimo, aparte, inodos, vistos));
 }
 
 /// Windows no da el número del archivo al listar la carpeta: se pide solo para los que pueden estar repetidos.

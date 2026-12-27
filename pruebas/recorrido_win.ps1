@@ -16,6 +16,9 @@ P '.Trash/carpeta vieja/dato' 1; P '.Trash/se queda' 1
 New-Item -ItemType Directory -Force "$H/AppData/Roaming/app.cleanbox.escritorio" | Out-Null
 '{"version":"0.4.2"}' | Set-Content "$H/AppData/Roaming/app.cleanbox.escritorio/preferencias.json"
 '[{"nombre":"Vieja","fabricante":"Prueba","version":"1.0"},{"nombre":"Otra","fabricante":"Prueba","version":"2.0"}]' | Set-Content "$H/programas.json"
+# Otro disco, con un vídeo y un juego que no se puede ofrecer.
+$disco = "$H-disco"; function D($r, $mb) { $f = Join-Path $disco $r; New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null; [IO.File]::WriteAllBytes($f, [byte[]]::new($mb * 1MB)) }
+D 'Viajes/viaje.mp4' 130; D 'Juegos/Uno/uno.exe' 1; D 'Juegos/Uno/motor.dll' 1; D 'Juegos/Uno/datos/datos.pak' 140; $env:CLEANBOX_DISCO = $disco
 $env:CLEANBOX_CASA = $H; $env:CLEANBOX_MEDIR = '1'
 $log = "$H-log"; $a = Start-Process target/debug/cleanbox.exe -PassThru -RedirectStandardError $log -RedirectStandardOutput "$log-2"
 New-Item -ItemType Directory -Force capturas | Out-Null; $n = 0
@@ -44,6 +47,7 @@ No 'Proyectos/web/node_modules'; Hay 'Proyectos/web/package.json'; Hay 'Proyecto
 Hay '.Vaciada/se queda'; No '.Vaciada/carpeta vieja'; Hay '.Vaciada/peli.mp4'; No '.Vaciada/disco.iso'
 if ((Get-Content "$H/programas.json" -Raw) -match 'Vieja') { 'Vieja SIGUE'; $mal = 1 }
 No 'AppData/Roaming/app.cleanbox.escritorio'
+if ((Test-Path "$disco/Viajes/viaje.mp4") -or -not (Test-Path "$disco/Juegos/Uno/datos/datos.pak")) { 'OTRO DISCO MAL'; $mal = 1 }
 if ($mal) { exit 1 }
 'ARCHIVOS CORRECTOS'
-Remove-Item -Recurse -Force $H, $fuera -ErrorAction SilentlyContinue
+Remove-Item -Recurse -Force $H, $fuera, $disco -ErrorAction SilentlyContinue

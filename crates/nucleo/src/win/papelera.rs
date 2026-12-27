@@ -26,7 +26,7 @@ fn es_real(usuario: &Path) -> bool {
 }
 
 /// Los discos fijos, que son los que tienen Papelera, como `C:\`.
-fn discos() -> Vec<PathBuf> {
+pub(crate) fn discos() -> Vec<PathBuf> {
     // SAFETY: consulta sin parámetros.
     let hay = unsafe { GetLogicalDrives() };
     (0..26u8)

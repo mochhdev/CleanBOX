@@ -120,7 +120,9 @@ pub fn crecido<'a>(raices: &'a [Nodo], antes: &Foto, minimo: u64) -> Vec<(&'a No
         }
     }
     let mut v = Vec::new();
-    raices.iter().filter(|n| !n.ruta.as_os_str().is_empty()).for_each(|n| mira(n, antes, minimo, &mut v));
+    // Un disco que no salía la otra vez no ha crecido: es que ahora se mira.
+    let estaba = |n: &&Nodo| antes.bytes.contains_key(&n.ruta) || antes.sin_medir.contains(&n.ruta);
+    raices.iter().filter(|n| !n.ruta.as_os_str().is_empty()).filter(estaba).for_each(|n| mira(n, antes, minimo, &mut v));
     v.sort_by_key(|x| std::cmp::Reverse(x.1));
     v
 }

@@ -13,6 +13,7 @@ pub mod datos;
 pub mod desinstalar;
 #[cfg(not(windows))]
 pub mod devolver;
+pub mod discos;
 pub mod duplicados;
 #[cfg_attr(windows, path = "win/espacio.rs")]
 pub mod espacio;

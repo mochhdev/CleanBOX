@@ -1,4 +1,5 @@
 //! Archivos grandes del usuario. Solo busca; borrar es cosa de `limpiar`.
+use crate::discos::Aparte;
 use crate::limpiar::Huella;
 use crate::medir::medir;
 use rayon::prelude::*;
@@ -48,7 +49,8 @@ pub struct Busqueda {
 pub fn buscar(usuario: &Path, minimo: u64) -> Busqueda {
     let vistos = Mutex::new(Vec::new());
     let sin_permiso = Mutex::new(Vec::new());
-    carpetas(usuario).par_iter().for_each(|(base, nombre)| {
+    let todas = carpetas(usuario);
+    todas.par_iter().for_each(|(base, nombre)| {
         let Ok(m) = fs::symlink_metadata(base) else { return };
         if !m.is_dir() {
             return;
@@ -57,7 +59,7 @@ pub fn buscar(usuario: &Path, minimo: u64) -> Busqueda {
             sin_permiso.lock().unwrap().push(*nombre);
             return;
         }
-        recorrer(base, m.dev(), minimo, *nombre, &vistos);
+        recorrer(base, m.dev(), minimo, *nombre, &Aparte::de(usuario, base, &todas), &vistos);
     });
     let mut archivos = vistos.into_inner().unwrap();
     archivos.sort_by(|a: &Archivo, b| b.bytes.cmp(&a.bytes).then_with(|| a.huella.ruta.cmp(&b.huella.ruta)));
@@ -66,7 +68,7 @@ pub fn buscar(usuario: &Path, minimo: u64) -> Busqueda {
     Busqueda { archivos, sin_permiso }
 }
 
-fn recorrer(dir: &Path, volumen: u64, minimo: u64, carpeta: &'static str, vistos: &Mutex<Vec<Archivo>>) {
+fn recorrer(dir: &Path, volumen: u64, minimo: u64, carpeta: &'static str, aparte: &Aparte, vistos: &Mutex<Vec<Archivo>>) {
     let Ok(lista) = fs::read_dir(dir) else { return };
     let mut dentro = Vec::new();
     for e in lista.flatten() {
@@ -82,7 +84,7 @@ fn recorrer(dir: &Path, volumen: u64, minimo: u64, carpeta: &'static str, vistos
         } else if m.is_dir() && (biblioteca || PAQUETES.contains(&ext.as_str())) {
             medir(&ruta).bytes
         } else {
-            if m.is_dir() {
+            if m.is_dir() && !aparte.salta(&ruta) {
                 dentro.push(ruta);
             }
             continue;
@@ -93,7 +95,7 @@ fn recorrer(dir: &Path, volumen: u64, minimo: u64, carpeta: &'static str, vistos
             }
         }
     }
-    dentro.par_iter().for_each(|d| recorrer(d, volumen, minimo, carpeta, vistos));
+    dentro.par_iter().for_each(|d| recorrer(d, volumen, minimo, carpeta, aparte, vistos));
 }
 
 #[cfg(target_os = "macos")]
@@ -152,11 +154,21 @@ pub(crate) fn carpetas(usuario: &Path) -> Vec<(PathBuf, &'static str)> {
     // Si una está dentro de otra, sus archivos saldrían dos veces.
     let llanas: Vec<PathBuf> = todas.iter().map(|(r, _)| llana(r)).collect();
     let repetida = |i: usize| llanas.iter().enumerate().any(|(j, o)| j != i && llanas[i].starts_with(o) && (llanas[i] != *o || j < i));
-    todas.into_iter().enumerate().filter(|(i, _)| !repetida(*i)).map(|(_, c)| c).collect()
+    let mut v: Vec<(PathBuf, &'static str)> = todas.into_iter().enumerate().filter(|(i, _)| !repetida(*i)).map(|(_, c)| c).collect();
+    v.extend(crate::discos::otros(usuario).into_iter().map(|d| (d, crate::discos::OTROS)));
+    v
+}
+
+/// Si para llegar a `ruta` desde el disco `base` se pasa por la carpeta de un programa.
+pub(crate) fn en_programa(base: &Path, ruta: &Path) -> bool {
+    #[cfg(windows)]
+    return ruta.ancestors().skip(1).take_while(|a| *a != base).any(crate::discos::de_programas);
+    #[cfg(not(windows))]
+    return { let _ = (base, ruta); false };
 }
 
 /// Si esta ruta está dentro de las carpetas que se miran, sin pasar por enlaces.
 pub fn permitida(usuario: &Path, ruta: &Path) -> bool {
-    carpetas(usuario).iter().any(|(base, _)| ruta != base && crate::limpiar::sin_enlaces(base, ruta))
+    carpetas(usuario).iter().any(|(base, de)| ruta != base && crate::limpiar::sin_enlaces(base, ruta) && !(*de == crate::discos::OTROS && en_programa(base, ruta)))
 }
 

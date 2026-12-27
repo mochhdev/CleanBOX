@@ -1,6 +1,7 @@
 //! Carpetas de proyectos que se vuelven a crear solas: dependencias y resultados de compilar.
 //! Solo valen si al lado está el archivo que permite recrearlas.
 use crate::archivos::{en_la_nube, PAQUETES};
+use crate::discos::{otros, Aparte};
 use crate::limpiar::{sin_enlaces, Huella};
 use crate::medir::medir;
 use crate::proteger::mismo_nombre;
@@ -95,9 +96,13 @@ fn nombres(dir: &Path) -> Vec<String> {
 
 /// Se comprueba otra vez justo antes de borrar.
 pub fn permitida(usuario: &Path, ruta: &Path) -> bool {
-    let Ok(dentro) = ruta.strip_prefix(usuario) else { return false };
+    let Ok(dentro) = ruta.strip_prefix(usuario) else {
+        return otros(usuario).iter().any(|d| {
+            ruta.strip_prefix(d).is_ok_and(|r| r.iter().count() >= 2) && sin_enlaces(d, ruta) && !crate::archivos::en_programa(d, ruta) && clase(ruta).is_some()
+        });
+    };
     let primero = dentro.iter().next().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
-    dentro.iter().count() >= 3
+    dentro.iter().count() >= 2
         && !primero.starts_with('.')
         && !fuera(&primero)
         && sin_enlaces(usuario, ruta)
@@ -117,7 +122,12 @@ pub fn buscar(usuario: &Path) -> Busqueda {
             sin_permiso.lock().unwrap().push(n.clone());
             return;
         }
-        recorrer(&base, m.dev(), FONDO, &vistos);
+        recorrer(&base, m.dev(), FONDO, &Aparte::de(usuario, &base, &[]), &vistos);
+    });
+    otros(usuario).par_iter().for_each(|d| {
+        if let Ok(m) = fs::symlink_metadata(d) {
+            recorrer(d, m.dev(), FONDO, &Aparte::de(usuario, d, &[]), &vistos);
+        }
     });
     let mut proyectos: Vec<Proyecto> = vistos.into_inner().unwrap();
     proyectos.sort_by(|a, b| b.bytes().cmp(&a.bytes()).then_with(|| a.ruta.cmp(&b.ruta)));
@@ -126,7 +136,7 @@ pub fn buscar(usuario: &Path) -> Busqueda {
     Busqueda { proyectos, sin_permiso }
 }
 
-fn recorrer(dir: &Path, volumen: u64, quedan: usize, vistos: &Mutex<Vec<Proyecto>>) {
+fn recorrer(dir: &Path, volumen: u64, quedan: usize, aparte: &Aparte, vistos: &Mutex<Vec<Proyecto>>) {
     let Ok(lista) = fs::read_dir(dir) else { return };
     let (mut dentro, mut generadas) = (Vec::new(), Vec::new());
     for e in lista.flatten() {
@@ -147,7 +157,7 @@ fn recorrer(dir: &Path, volumen: u64, quedan: usize, vistos: &Mutex<Vec<Proyecto
             }
         }
         let paquete = ruta.extension().is_some_and(|x| PAQUETES.contains(&x.to_string_lossy().to_lowercase().as_str()));
-        if !nombre.starts_with('.') && !paquete {
+        if !nombre.starts_with('.') && !paquete && !aparte.salta(&ruta) {
             dentro.push(ruta);
         }
     }
@@ -163,7 +173,7 @@ fn recorrer(dir: &Path, volumen: u64, quedan: usize, vistos: &Mutex<Vec<Proyecto
         }
     }
     if quedan > 0 {
-        dentro.par_iter().for_each(|d| recorrer(d, volumen, quedan - 1, vistos));
+        dentro.par_iter().for_each(|d| recorrer(d, volumen, quedan - 1, aparte, vistos));
     }
 }
 

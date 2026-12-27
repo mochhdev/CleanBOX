@@ -269,6 +269,29 @@ async fn limpiar_caches(app: AppHandle, ids: Vec<String>, modo: Modo, entiendo: 
     .await
 }
 
+/// Lo libre en el disco del usuario y, en Windows, también en los demás: lo que se borra puede estar en cualquiera.
+fn libre(casa: &Path) -> Res<u64> {
+    let otros: u64 = nucleo::discos::otros(casa).iter().filter_map(|d| espacio(d).ok()).map(|e| e.libre).sum();
+    espacio(casa).map(|e| e.libre + otros).map_err(|e| e.to_string())
+}
+
+#[derive(Serialize)]
+struct Disco {
+    nombre: String,
+    total: u64,
+    libre: u64,
+}
+
+/// Los demás discos en los que también busca. Uno bloqueado o sin leer no sale.
+#[tauri::command]
+async fn otros_discos(app: AppHandle) -> Res<Vec<Disco>> {
+    aparte(move || {
+        let v = nucleo::discos::otros(&casa(&app)?);
+        Ok(v.iter().filter_map(|d| Some((d, espacio(d).ok()?))).map(|(d, e)| Disco { nombre: secciones::nombre_disco(d), total: e.total, libre: e.libre }).collect())
+    })
+    .await
+}
+
 /// Solo se borra una cosa a la vez, sea de la sección que sea.
 static BORRANDO: Mutex<()> = Mutex::new(());
 
@@ -280,7 +303,7 @@ fn turno() -> Res<MutexGuard<'static, ()>> {
 fn anotar(casa: &Path, tipo: Tipo, modo: Modo, canal: &Channel<Hecho>, trabajo: impl FnOnce(&mut dyn FnMut(Hecho) -> Res<()>) -> Res<()>) -> Res<Limpieza> {
     let _turno = turno()?;
     let datos = Datos::en(casa);
-    let libre = || espacio(casa).map(|e| e.libre).map_err(|e| e.to_string());
+    let libre = || libre(casa);
     let antes = libre()?;
     // Sirve para reconocerla después: dos en el mismo segundo no pueden compartirlo.
     let ahora = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
@@ -502,7 +525,7 @@ fn main() {
         .manage(Analisis::default())
         .manage(secciones::Vistos::default())
         .invoke_handler(tauri::generate_handler![
-            inicio, espacio_libre, analizar, preparar, limpiar_caches, excluir, aspecto, modo_inicial, vaciar_historial,
+            inicio, espacio_libre, otros_discos, analizar, preparar, limpiar_caches, excluir, aspecto, modo_inicial, vaciar_historial,
             proteger, desproteger, borrar_cleanbox, marca,
             secciones::buscar_archivos, secciones::quitar_archivos, secciones::listar_apps, secciones::medir_apps, secciones::preparar_app,
             secciones::desinstalar_app, secciones::programas, secciones::cerrar_programa, secciones::ver_en_finder, secciones::abrir_ajustes,

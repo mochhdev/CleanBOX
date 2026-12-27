@@ -41,6 +41,26 @@ fn main() {
     let r = sistema::a_papelera(&primera);
     println!("rutas largas ({creada:?}): {r:?}");
     ok(r.is_err() && fs::symlink_metadata(&primera).is_ok(), "con rutas demasiado largas se niega y no borra");
+    let otros = nucleo::discos::otros(&casa);
+    println!("discos: {:?}, otros: {otros:?}", nucleo::discos::todos());
+    ok(!otros.is_empty() && !otros.contains(&PathBuf::from(r"C:\")), "ve los demás discos y no busca en todo el del sistema");
+    if let Some(o) = otros.first() {
+        let e = o.join("cleanbox prueba");
+        for (r, n) in [("video.mp4", 120_000_000), ("web/node_modules/x", 6_000_000), ("web/package.json", 2), ("juego/uno.exe", 9), ("juego/uno.dll", 9), ("juego/datos/uno.pak", 120_000_000)] {
+            fs::create_dir_all(e.join(r).parent().unwrap()).unwrap();
+            fs::write(e.join(r), vec![1; n]).unwrap();
+        }
+        let t = Instant::now();
+        let v = nucleo::archivos::buscar(&casa, 100_000_000).archivos;
+        println!("{} grandes en {:?}", v.len(), t.elapsed());
+        let hay = |r: &str| v.iter().any(|a| a.huella.ruta == e.join(r));
+        ok(hay("video.mp4") && !hay("juego/datos/uno.pak"), "otro disco: enseña el vídeo y no lo del juego");
+        ok(nucleo::archivos::permitida(&casa, &e.join("video.mp4")) && !nucleo::archivos::permitida(&casa, &e.join("juego/datos/uno.pak")), "otro disco: solo deja quitar lo que enseña");
+        ok(nucleo::proyectos::buscar(&casa).proyectos.iter().any(|p| p.ruta == e.join("web")) && nucleo::proyectos::permitida(&casa, &e.join("web").join("node_modules")), "otro disco: encuentra proyectos");
+        let r = sistema::a_papelera(&e.join("video.mp4"));
+        ok(r.is_ok() && papelera::mirar(&casa).is_some_and(|v| v.iter().any(|c| c.nombre == "video.mp4")), "otro disco: va a su propia Papelera de reciclaje");
+        let _ = fs::remove_dir_all(&e);
+    }
     println!("vaciar: {:?}", papelera::vaciar());
     ok(papelera::mirar(&casa).is_some_and(|v| v.is_empty()), "vacía la Papelera de reciclaje");
     let _ = fs::remove_dir_all(format!(r"\\?\{}", d.display()));

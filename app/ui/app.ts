@@ -34,6 +34,7 @@ interface Abierto { id: string; nombre: string; donde: string; es_app: boolean; 
 interface Equipo { total: number; usada: number; archivos: number; presion: number; encendido: number }
 interface EstadoCopias { automaticas: boolean | null; discos: string[]; en_uso: string[]; ultima: number | null; base: string[]; leido: boolean }
 interface EnPapelera { id: string; nombre: string; bytes: number; protegida: string | null }
+interface Disco { nombre: string; total: number; libre: number }
 interface Espacio { total: number; libre: number; segun_sistema: number | null }
 interface Canal<T> { onmessage: (m: T) => void }
 interface Tauri { core: { invoke<T>(orden: string, datos?: object): Promise<T>; Channel: new <T>() => Canal<T> } }
@@ -45,6 +46,8 @@ const tam = (b: number): string => (b >= 1e8 || b === 0 ? `${numero.format(b / 1
 
 /** Se pide antes de pintar nada: los textos y los apartados dependen del equipo. Si falla, se repite al final y ahí se avisa. */
 const primero = await invoke<Inicio>("inicio").catch(() => null);
+/** Los demás discos del PC en los que también se busca. */
+let otros: Disco[] = [];
 const enWindows = primero?.equipo === "windows";
 const segun = (mac: string, win: string): string => (enWindows ? win : mac);
 const PAPELERA = segun("Papelera", "Papelera de reciclaje");
@@ -448,13 +451,13 @@ function resultado(l: Limpieza): void {
     : copias && falla
     ? `Si macOS pide permisos de administrador, puedes borrarla tú desde Terminal con: sudo tmutil deletelocalsnapshots ${falla.nombre}`
     : l.tipo === "apps" && falla
-      ? "Si macOS no te deja, abre Ajustes del Sistema → Privacidad y seguridad → Gestión de apps y activa CleanBOX."
+      ? enWindows ? "" : "Si macOS no te deja, abre Ajustes del Sistema → Privacidad y seguridad → Gestión de apps y activa CleanBOX."
       : !suma || copias ? "" : papelera
         ? `El espacio libre no cambia hasta que vacíes la ${PAPELERA}.${enWindows ? " Mientras tanto, puedes restaurarlo desde ella." : l.hechos.some((h) => h.idas?.length) ? " Mientras tanto, puedes devolverlo desde Historial." : ""}`
         : l.libre_despues - l.libre_antes < suma / 2 ? `El espacio libre ha subido menos de lo esperado. ${segun("Pueden retenerlo las copias de Time Machine.", "Puede que algún programa siga usando esos archivos.")}` : "";
   const vaciada = l.tipo === "papelera" && l.hechos.some((h) => h.nombre === "Papelera" || h.nombre === PAPELERA);
   const titulo = vaciada && idas ? `${PAPELERA} vaciada` : !idas ? "No se ha quitado nada" : copias ? `${idas} ${idas === 1 ? "copia borrada" : "copias borradas"}${suma ? ` · ${tam(suma)}` : ""}` : l.tipo === "virus" ? `${idas} ${idas === 1 ? "elemento quitado" : "elementos quitados"}` : `${tam(suma)} ${papelera ? `en la ${PAPELERA}` : "eliminados"}`;
-  abrir(titulo, `Espacio libre real: antes ${numero.format(l.libre_antes / 1e9)} GB, ahora ${numero.format(l.libre_despues / 1e9)} GB.`, filas, nota, papelera && idas ? `Ver ${PAPELERA}` : null, "Cerrar");
+  abrir(titulo, `Espacio libre ${otros.length ? "entre todos los discos" : "real"}: antes ${numero.format(l.libre_antes / 1e9)} GB, ahora ${numero.format(l.libre_despues / 1e9)} GB.`, filas, nota, papelera && idas ? `Ver ${PAPELERA}` : null, "Cerrar");
   $("d-si").onclick = () => { dialogo.close(); ver("papelera"); };
 }
 
@@ -605,7 +608,7 @@ function pintarArchivos(): void {
   for (const id of aMarcados) if (!visibles.has(id)) aMarcados.delete(id);
   const filas = xs.slice(0, cuantos).map((a, n) => marcable(`a-${n}`, a, `${a.donde} · Cambiado el ${dia(a.modificado)}`, [
     a.biblioteca ? "Es una biblioteca entera: dentro están todas sus fotos, canciones o vídeos." : "", a.nube ? NUBE : ""], a.bytes, aMarcados, sumarArchivos));
-  const lista = caja(filas, buscado ? "No hay archivos de este tamaño." : segun("Pulsa Buscar. macOS puede pedirte permiso para mirar en cada carpeta.", "Pulsa Buscar. Solo mira en tus carpetas y no cambia nada."));
+  const lista = caja(filas, buscado ? "No hay archivos de este tamaño." : segun("Pulsa Buscar. macOS puede pedirte permiso para mirar en cada carpeta.", "Pulsa Buscar. Solo mira y no cambia nada."));
   $("a-lista").replaceChildren(lista);
   if (xs.length > cuantos) $("a-lista").append(boton(`Ver más (${xs.length - cuantos})`, "mas", "Ver más archivos", () => { cuantos += 200; pintarArchivos(); }));
   for (const b of document.querySelectorAll<HTMLElement>("[data-min]")) b.setAttribute("aria-pressed", String(Number(b.dataset.min) === minimo));
@@ -1365,6 +1368,7 @@ function pintarResumen(): void {
   };
   const falta = (b: string): string => sinMirar[b]?.length ? ` Sin contar ${new Intl.ListFormat("es").format(sinMirar[b]!)}: ${SISTEMA} no deja mirar ahí.` : "";
   const cifra = (b: number | null): HTMLElement => nodo("span", "tam", b === null ? "–" : tam(b));
+  const sitios = otros.length ? `tus carpetas y en ${enOtros()}` : "tus carpetas";
   const p = rPapelera ? enPapelera : [];
   const grandes = buscado ? archivos.filter((a) => a.bytes >= minimo * 1e6) : null;
   // Al repintar se pierde el botón pulsado: con teclado habría que empezar de nuevo.
@@ -1376,7 +1380,7 @@ function pintarResumen(): void {
       cifra(rCopias?.bytes ?? null), ir("Ver", "Ver las copias de Time Machine", "tm"))]),
     dato("Proyectos", yBuscado && !proyectos.length ? `No hay nada que limpiar.${falta("y-buscar")}` : `Dependencias y compilaciones que se vuelven a crear.${falta("y-buscar")}`,
       cifra(yBuscado ? total(proyectos) : null), busca(yBuscado, "en tus proyectos", "proyectos", "y-buscar")),
-    dato("Archivos grandes", `${grandes ? `${grandes.length} de más de ${minimo} MB en tus carpetas.` : "Los que más ocupan en tus carpetas."}${falta("a-buscar")}`,
+    dato("Archivos grandes", `${grandes ? `${grandes.length} de más de ${minimo} MB en ${sitios}.` : `Los que más ocupan en ${sitios}.`}${falta("a-buscar")}`,
       cifra(grandes && total(grandes)), busca(buscado, "archivos grandes", "archivos", "a-buscar")),
     dato("Apps", segun("Las que ya no usas y lo que dejan guardado.", "Los programas que puedes desinstalar."), ir("Ver", "Ver las apps", "apps")),
   ], ""));
@@ -1413,6 +1417,12 @@ async function mirarResto(): Promise<void> {
   pintarResumen();
 }
 
+/** "el disco D:" o "los discos D: y E:". */
+const enOtros = (): string => {
+  const letras = new Intl.ListFormat("es").format(otros.map((d) => d.nombre.replace("Disco ", "")));
+  return otros.length === 1 ? `el disco ${letras}` : `los discos ${letras}`;
+};
+
 async function leerEspacio(): Promise<void> {
   const e = await invoke<Espacio>("espacio_libre");
   const gb = (n: number): string => `${Math.round(n / 1e9)} GB`;
@@ -1423,6 +1433,20 @@ async function leerEspacio(): Promise<void> {
     ? `${SISTEMA} dice que hay ${gb(e.segun_sistema)} disponibles, porque suma ${gb(e.segun_sistema - e.libre)} que puede recuperar cuando haga falta.`
     : enWindows && e.segun_sistema === null ? "" : `Coincide con lo que dice ${SISTEMA}.`;
   $("uso").style.transform = `scaleX(${1 - e.libre / e.total})`;
+  if (!enWindows) return;
+  otros = await invoke<Disco[]>("otros_discos");
+  $("discos").hidden = !otros.length;
+  $("discos").replaceChildren(...otros.map((d) => {
+    const caja = nodo("div", "");
+    const barra = nodo("div", "barra");
+    const uso = nodo("i", "");
+    uso.style.transform = `scaleX(${1 - d.libre / d.total})`;
+    barra.append(uso);
+    caja.append(nodo("p", "", `${d.nombre} · ${gb(d.libre)} libres de ${gb(d.total)}`), barra);
+    return caja;
+  }));
+  if (otros.length) pintarResumen();
+  if (otros.length && !buscado) $("a-estado").textContent = `Busca en Descargas, Escritorio, Documentos, Vídeos, Música y ${enOtros()}. Los programas y juegos no salen.`;
 }
 
 async function analizar(): Promise<void> {

@@ -55,6 +55,9 @@ fn proyectos_solo_lo_que_se_puede_recrear() {
     for r in ["Proyectos/web", "Proyectos/scripts/bin", "Library/otra/node_modules", "Proyectos/enlace/node_modules", "Proyectos/web/../web/node_modules"] {
         assert!(!vale(r), "{r}");
     }
+    c.pon("suelto/package.json", 1, 9);
+    c.pon("suelto/node_modules/x", 1, 9);
+    assert!(vale("suelto/node_modules"), "un proyecto que está directamente en tu carpeta");
     // Si desaparece lo que permite recrearla, ya no se borra.
     let h = &b.proyectos[1].carpetas[0].huella;
     let s = Sistema { usuario: &c.0, papelera: &|_| Err("no".into()), abierta: &|_| None };
