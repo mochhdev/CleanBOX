@@ -33,7 +33,7 @@
     await ok(!q("#c-npm") && q("#c-nuget"), "lo limpiado desaparece y lo demás sigue");
     q("[data-modo=definitivo]").click(); q("#c-nuget").click(); q("#revisar").click(); await abierto("definitivo"); await di(dialogo());
     await ok(/no se puede deshacer/i.test(dialogo()), "lo definitivo avisa"); q("#d-si").click(); if (/Marca la casilla/.test(dialogo())) { q("#d-ok").click(); q("#d-si").click(); }
-    await espera(() => /eliminad/.test(q("#d-titulo").textContent), "resultado definitivo"); await cierra(); await listo(); q("[data-modo=papelera]").click();
+    await espera(() => /eliminad/.test(q("#d-titulo").textContent), "resultado definitivo"); await cierra(); await espera(() => !q("#analizar").disabled && !q("#c-nuget"), "lista sin NuGet"); q("[data-modo=papelera]").click();
     q("[data-id=historial]").click(); await di(texto("#historial")); await ok(!/Devolver/.test(q("#historial").innerText), "el historial no ofrece devolver"); await captura("historial");
     q("[data-id=resumen]").click(); pulsa("Archivos grandes"); await espera(() => /Ver$/.test(fila("#r-lista", "Archivos grandes").innerText.trim()), "archivos grandes"); await ok(!q("#dialogo").open, "buscar no pide permisos"); pulsa("Archivos grandes");
     await espera(() => q("#a-lista .cache"), "lista de archivos"); await di(texto("#a-lista"));

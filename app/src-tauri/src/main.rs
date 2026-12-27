@@ -539,6 +539,19 @@ fn main() {
             #[cfg(feature = "prueba")]
             engorda
         ])
+        .setup(|_app| {
+            // En portátiles pequeños la ventana no cabe y la barra de tareas taparía los botones.
+            #[cfg(windows)]
+            if let Some(v) = _app.get_webview_window("main") {
+                if let (Ok(Some(m)), Ok(t)) = (v.current_monitor(), v.outer_size()) {
+                    let sitio = m.work_area().size;
+                    if t.width > sitio.width || t.height > sitio.height {
+                        let _ = v.maximize();
+                    }
+                }
+            }
+            Ok(())
+        })
         .on_page_load(|_vista, _carga| {
             #[cfg(feature = "prueba")]
             if _carga.event() == tauri::webview::PageLoadEvent::Finished {
