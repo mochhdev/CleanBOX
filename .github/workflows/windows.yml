@@ -20,6 +20,8 @@ jobs:
         with: { persist-credentials: false }
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo test -p nucleo --lib --tests --no-fail-fast
+      # Papelera, programas y apps de verdad: este Windows se tira al acabar.
+      - run: cargo run -p nucleo --example equipo_win
   recorrido:
     runs-on: windows-latest
     timeout-minutes: 35

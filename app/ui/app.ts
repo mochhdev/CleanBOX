@@ -1538,7 +1538,7 @@ $("vaciar").onclick = () => {
 $("borrar").onclick = () => {
   abrir("¿Borrar CleanBOX de este equipo?", `La app se cerrará y no se puede deshacer. Tendrás que volver a ${segun("copiarla", "instalarla")} para usarla.`,
     [dato("La app", ""), dato("Tus ajustes y protecciones", ""), dato("El historial", ""), dato(segun("Los permisos que le hayas dado y sus archivos temporales", "Sus archivos temporales"), "")],
-    `Lo que ya moviste a la ${PAPELERA} se queda en la ${PAPELERA}.`, "Borrar CleanBOX", "Cancelar", "Entiendo que se borra CleanBOX entera");
+    enWindows ? `Lo que ya moviste a la ${PAPELERA} se queda allí.` : `Lo que ya moviste a la ${PAPELERA} se queda en la ${PAPELERA}.`, "Borrar CleanBOX", "Cancelar", "Entiendo que se borra CleanBOX entera");
   $("d-si").classList.add("peligro");
   $("d-si").onclick = () => { if (aceptado()) void intentar(() => invoke("borrar_cleanbox", { entiendo: true })); };
 };
