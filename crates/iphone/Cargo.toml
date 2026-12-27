@@ -1,0 +1,13 @@
+[package]
+name = "iphone"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# Conexión, lectura de la pantalla y toques: iphone-control (MIT), fijado al código revisado.
+ictl-device = { git = "https://github.com/Derrors/iphone-control", rev = "f01a63a1f1bf98cf67be9e911f5a151e59524592" }
+ictl-ax = { git = "https://github.com/Derrors/iphone-control", rev = "f01a63a1f1bf98cf67be9e911f5a151e59524592" }
+idevice = { version = "=0.1.68", default-features = false, features = ["ring", "installation_proxy", "diagnostics_relay", "afc"] }
+plist = "1"
+serde = { version = "1", features = ["derive"] }
+tokio = { version = "1", features = ["rt-multi-thread", "time", "macros"] }

@@ -1,6 +1,11 @@
 [workspace]
 resolver = "2"
-members = ["crates/nucleo", "app/src-tauri"]
+members = ["crates/nucleo", "crates/iphone", "app/src-tauri"]
+
+# iphone-control usa sus propias versiones de estas dos piezas. Todo va fijado a un código revisado.
+[patch.crates-io]
+idevice = { git = "https://github.com/Derrors/idevice", rev = "fe637a59ddef6b566ffaea217827770dc6c15160" }
+jktcp = { git = "https://github.com/Derrors/jktcp", rev = "8da7de13f0ec4eb222a22ef538ff35f9dedb80d6" }
 
 [profile.release]
 opt-level = 3
