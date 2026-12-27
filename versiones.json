@@ -1,10 +1,12 @@
 {
   "mac": {
-    "version": "1.3.0",
-    "etiqueta": "v1.3.0",
-    "firma": "untrusted comment: CleanBOX\nRUTr4uYi7Zn5TFvEf/dM1lXrkCK9Mk9W6+5YplOObRnlDCuvvDV8RSMniuk6+60k3N562Og+pFBKnGkhmi6xq8RltgwxtKTNFwM=\ntrusted comment: archivo:CleanBOX_1.3.0_aarch64.dmg\nArxPkETA5TY28IFZKewBM1aXXTSyi/isttAx3Mas424W/jcBUNeARUqXMMxInAU5Wc4/y7ALoegIYSQg8sV1Cg==\n",
+    "version": "1.4.0",
+    "etiqueta": "v1.4.0",
+    "firma": "untrusted comment: CleanBOX\nRUTr4uYi7Zn5TIoQb227B213v347fsh9nuCZrXHUSP4NznLb8NuCAWNiOGLPLPXcZ30v4FKb13Mc8I193WwV+rx0AZ1xzYZ0vgE=\ntrusted comment: archivo:CleanBOX_1.4.0_aarch64.dmg\nV+f6gYUnFv74mvGLaJGPgHzpcK44dZE1VqvGTuggJW1n0KbarsNUDuETwsGJCaRvCudXOT2WvXH4XTvNChvkAw==\n",
     "novedades": [
-      "Filtra y ordena los archivos por último uso"
+      "Nuevo apartado iPhone, en desarrollo",
+      "Vacía la caché de Telegram, TikTok y Spotify",
+      "Encuentra las fotos y vídeos que más pesan"
     ]
   },
   "windows": {
