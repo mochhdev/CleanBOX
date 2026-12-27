@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/icono.png" width="120" alt=""></p>
 <h1 align="center">CleanBOX</h1>
 <p align="center">Mira qué ocupa espacio en tu Mac o en tu PC con Windows, entiende qué pasa si lo quitas y decide tú.</p>
-<p align="center"><a href="../../releases/latest"><b>Descargar para Mac</b></a> · <a href="https://github.com/mochhdev/CleanBOX/releases/tag/v1.1.0-prueba"><b>Descargar para Windows</b></a> (en pruebas)</p>
+<p align="center"><a href="../../releases/latest"><b>Descargar para Mac</b></a> · <a href="https://github.com/mochhdev/CleanBOX/releases/tag/v1.1.1-prueba"><b>Descargar para Windows</b></a> (en pruebas)</p>
 
 ![Resumen de CleanBOX con el espacio libre y dónde se puede ganar más](docs/captura.jpg)
 
@@ -43,7 +43,7 @@ Hace falta un **Mac con chip Apple** (M1 o posterior). Está probada en macOS 27
 
 **Es una versión de prueba.** Hace falta un PC de 64 bits con Windows 10 u 11. Se ha probado de forma automática en un Windows de GitHub, pero todavía no en un PC de uso diario.
 
-1. Descarga el archivo `.exe` de la [versión para Windows](https://github.com/mochhdev/CleanBOX/releases/tag/v1.1.0-prueba) y ábrelo.
+1. Descarga el archivo `.exe` de la [versión para Windows](https://github.com/mochhdev/CleanBOX/releases/tag/v1.1.1-prueba) y ábrelo.
 2. Si sale «Windows protegió su PC», pulsa **Más información** y **Ejecutar de todas formas**. Sale porque la app no lleva una firma de pago.
 3. Sigue los pasos. Se instala solo para tu usuario y no pide permisos de administrador.
 
