@@ -1,19 +1,21 @@
 {
   "mac": {
-    "version": "1.2.0",
-    "etiqueta": "v1.2.0",
-    "firma": "untrusted comment: CleanBOX\nRUTr4uYi7Zn5TMwxkb/79i7TouwI6CBlq53Xz6mqagCVgrvLyvtfO7UmOA34P0pYS+Ssd2ps0YRHpqKSF6a9RxJ6/Br7tCj9Lww=\ntrusted comment: archivo:CleanBOX_1.2.0_aarch64.dmg\nDrHUKBOBuzwYFyi7onWFBmNN1I6/Hn5qGuwBhoLorFBrJPT5m9LrQkAHp3RdJ9WBsSx546SBUZsZK2O+H34uDQ==\n",
+    "version": "1.3.0",
+    "etiqueta": "v1.3.0",
+    "firma": "untrusted comment: CleanBOX\nRUTr4uYi7Zn5TFvEf/dM1lXrkCK9Mk9W6+5YplOObRnlDCuvvDV8RSMniuk6+60k3N562Og+pFBKnGkhmi6xq8RltgwxtKTNFwM=\ntrusted comment: archivo:CleanBOX_1.3.0_aarch64.dmg\nArxPkETA5TY28IFZKewBM1aXXTSyi/isttAx3Mas424W/jcBUNeARUqXMMxInAU5Wc4/y7ALoegIYSQg8sV1Cg==\n",
     "novedades": [
-      "Busca versiones nuevas y se actualiza desde la app"
+      "Filtra y ordena los archivos por último uso"
     ]
   },
   "windows": {
-    "version": "1.2.0",
-    "etiqueta": "v1.2.0-prueba",
-    "firma": "untrusted comment: CleanBOX\nRUTr4uYi7Zn5TJy2CJXAr4VetYIZJapusVc0Bs9qeKlsL2wY1U42NIijJHsp6MY0irV7pa+qrafURcHso6K6xkXNMo1/QUXXkwQ=\ntrusted comment: archivo:CleanBOX_1.2.0_x64-setup.exe\ncK8PrvWJVCTIQX5UYL8WSM/5s39mSn2DWGQPKYEKAV5ZTPVp+Wl0IjkR3V/jnJPMP7vB83rgip9Ob1gZGq3zDQ==\n",
+    "version": "1.3.0",
+    "etiqueta": "v1.3.0",
+    "firma": "untrusted comment: CleanBOX\nRUTr4uYi7Zn5TNq1IZTWEyO/eJZv0ppIoOP3Qulab3lGppSMvuWNNFZa1PMnit+J+g0rb6lHun9xUXpVMOVA+PHSUbkADZ09CQU=\ntrusted comment: archivo:CleanBOX_1.3.0_x64-setup.exe\nAGqcoSnYh3/BdEecdXYrZiUhsJb57iGaFkFrFx1w1T0Mtt/1Oo3adEHMVkCNd86yjICkhKAY+8GsN5ujlYlYDA==\n",
     "novedades": [
-      "Busca versiones nuevas y se actualiza desde la app",
-      "Mira todos los discos fijos del PC"
+      "Filtra y ordena los archivos por último uso",
+      "Último uso de cada app y restos de las que quitas",
+      "Devolver a su sitio desde el Historial",
+      "Buscar virus con Microsoft Defender"
     ]
   }
 }

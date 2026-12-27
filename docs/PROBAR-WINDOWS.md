@@ -1,6 +1,6 @@
 # Probar CleanBOX en Windows
 
-Primera versión para Windows 10 y 11. Empieza por lo que se puede recuperar.
+Para Windows 10 y 11. Empieza por lo que se puede recuperar.
 
 ## Instalar
 
@@ -22,6 +22,7 @@ Primera versión para Windows 10 y 11. Empieza por lo que se puede recuperar.
 
 ## Qué es distinto del Mac
 
-- No hay Time Machine, restos de apps ni "Devolver" desde el Historial. Lo borrado se recupera desde la Papelera de reciclaje.
-- El buscador de virus es el de Windows: CleanBOX enseña su estado y lo abre.
+- No hay Time Machine, porque Windows no lo tiene.
+- "Restos de otras" solo reconoce programas que CleanBOX ha visto instalados.
+- De buscar virus se encarga Microsoft Defender: CleanBOX le pide el análisis.
 - Lo que no cabe en la Papelera de reciclaje, o tiene rutas demasiado largas, no se mueve y te lo dice.

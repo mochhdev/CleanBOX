@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/icono.png" width="120" alt=""></p>
 <h1 align="center">CleanBOX</h1>
 <p align="center">Mira qué ocupa espacio en tu Mac o en tu PC con Windows, entiende qué pasa si lo quitas y decide tú.</p>
-<p align="center"><a href="../../releases/latest"><b>Descargar para Mac</b></a> · <a href="https://github.com/mochhdev/CleanBOX/releases/tag/v1.2.0-prueba"><b>Descargar para Windows</b></a> (en pruebas)</p>
+<p align="center"><a href="../../releases/latest"><b>Descargar para Mac</b></a> · <a href="../../releases/latest"><b>Descargar para Windows</b></a></p>
 
 ![Resumen de CleanBOX con el espacio libre y dónde se puede ganar más](docs/captura.jpg)
 
@@ -20,13 +20,14 @@
 
 ### Qué cambia en Windows
 
-| | Mac | Windows (en pruebas) |
+| | Mac | Windows |
 |---|---|---|
 | **Resumen, Limpiar, Archivos y Memoria** | Sí | Sí |
-| **Apps** | Las quita con sus restos | Abre el desinstalador de cada programa. No busca restos |
-| **Virus** | Busca con las reglas de Apple | Enseña si Microsoft Defender está activo y abre Seguridad de Windows |
+| **Apps** | Las quita con sus restos | Abre el desinstalador de cada programa y después puede buscar lo que dejó |
+| **Restos de apps borradas** | Todos los que no encajan con ninguna app | Solo los de programas que CleanBOX ha visto instalados |
+| **Virus** | Busca con las reglas de Apple | Le pide un análisis rápido a Microsoft Defender y te dice el resultado |
 | **Time Machine** | Sí | No existe en Windows |
-| **Recuperar lo borrado** | Desde el Historial o la Papelera | Desde la Papelera de reciclaje |
+| **Recuperar lo borrado** | Desde el Historial o la Papelera | Desde el Historial o la Papelera de reciclaje |
 
 ![CleanBOX en Windows](docs/captura-windows.jpg)
 
@@ -41,9 +42,9 @@ Hace falta un **Mac con chip Apple** (M1 o posterior). Está probada en macOS 27
 
 ## Instalar en Windows
 
-**Es una versión de prueba.** Hace falta un PC de 64 bits con Windows 10 u 11. Se ha probado de forma automática en un Windows de GitHub, pero todavía no en un PC de uso diario.
+Hace falta un PC de 64 bits con Windows 10 u 11.
 
-1. Descarga el archivo `.exe` de la [versión para Windows](https://github.com/mochhdev/CleanBOX/releases/tag/v1.2.0-prueba) y ábrelo.
+1. Descarga el archivo `.exe` de la [última versión](../../releases/latest) y ábrelo.
 2. Si sale «Windows protegió su PC», pulsa **Más información** y **Ejecutar de todas formas**. Sale porque la app no lleva una firma de pago.
 3. Sigue los pasos. Se instala solo para tu usuario y no pide permisos de administrador.
 
@@ -80,7 +81,7 @@ El **Acceso total al disco** es opcional. Sirve para saber cuánto ocupa la Pape
 
 ## Lo que no hace
 
-- **No sustituye a un antivirus.** En Mac solo reconoce lo que está en las reglas de Apple, y un virus nuevo puede no estar. No vigila en segundo plano ni mira dentro de archivos comprimidos. En Windows no busca virus: de eso se encarga tu antivirus.
+- **No sustituye a un antivirus.** En Mac solo reconoce lo que está en las reglas de Apple, y un virus nuevo puede no estar. No vigila en segundo plano ni mira dentro de archivos comprimidos. En Windows el análisis lo hace Microsoft Defender.
 - No funciona cuando está cerrada.
 - No pide tu contraseña. Si algo la necesita, en Mac te lleva a Finder y en Windows lo pide el propio sistema.
 
@@ -105,8 +106,6 @@ Está hecha con Rust y [Tauri](https://tauri.app). Para crear la de Mac, con Rus
 ```bash
 ./construir.sh anonima
 ```
-
-El código de Windows está en la rama [`windows`](https://github.com/mochhdev/CleanBOX/tree/windows) hasta que termine de probarse.
 
 Cómo está organizada y cómo se prueba: [docs/DESARROLLO.md](docs/DESARROLLO.md).
 
