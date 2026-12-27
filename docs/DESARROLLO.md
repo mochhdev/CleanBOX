@@ -1,6 +1,6 @@
-# CleanBOX
+# CleanBOX por dentro
 
-App para ver qué ocupa espacio y decidir qué limpiar. La parte de Mac está completa (cachés, archivos grandes, apps, segundo plano, Time Machine, protecciones, historial, ajustes y borrar CleanBOX). Versión 1.0.0.
+Notas para quien quiera leer o cambiar el código. App para ver qué ocupa espacio y decidir qué limpiar. La parte de Mac está completa (cachés, archivos grandes, apps, segundo plano, Time Machine, protecciones, historial, ajustes y borrar CleanBOX). Versión 1.0.0.
 
 - `crates/nucleo/`: mide, protege, borra y guarda el historial (Rust). Lo único que borra es `limpiar.rs`; las protecciones del usuario están en `proteger.rs`; quitar CleanBOX, en `desinstalar.rs`.
 - `catalogo/mac.toml`: una ficha por caché.
@@ -9,7 +9,7 @@ App para ver qué ocupa espacio y decidir qué limpiar. La parte de Mac está co
 
 ## Uso
 
-- `./construir.sh` crea `salida/CleanBOX.app`. Necesita Rust y Node.
+- `./construir.sh anonima` crea `salida/CleanBOX.app` y su instalador. Necesita Rust y Node. Sin `anonima` usa el certificado de las versiones publicadas.
 - `cargo test -p nucleo` pasa las pruebas, siempre en carpetas temporales.
 - `cargo test -p nucleo --test limpiar -- --ignored` prueba la Papelera real con un archivo falso y lo retira.
 - `cargo run -p nucleo --example objetivos` enseña las rutas exactas que se podrían limpiar en este equipo. Solo lee.
@@ -22,7 +22,7 @@ App para ver qué ocupa espacio y decidir qué limpiar. La parte de Mac está co
 
 Proteger una carpeta o app cubre su ruta y todo lo que lleve su nombre o su identificador como palabra completa. `Documentos/Codex` cubre también `.cache/codex-runtimes`.
 
-`*ShipIt` incluye carpetas de cualquier app que se actualice así, como SMOWL. Pasa siempre el ejemplo `objetivos` y revisa la lista.
+`*ShipIt` incluye carpetas de cualquier app que se actualice así. Pasa siempre el ejemplo `objetivos` y revisa la lista.
 
 ## Dónde guarda sus datos
 
@@ -77,7 +77,7 @@ C de metal con un cubo de cristal, siempre en oscuro. `diseno/logo/generar.py` t
 
 ## Versión 0.4.2: permisos
 
-- **Por qué se repiten:** con firma anónima, cada versión es otra app para macOS y sus permisos no valen. Se probó a firmar con el certificado del Mac, pero lleva nombre o correo.
+- **Por qué se repiten:** con firma anónima, cada versión es otra app para macOS y sus permisos no valen. Desde la 0.8.1 ya no pasa.
 - **Una sola app (27 de diciembre):** `./construir.sh` crea `salida/CleanBOX.app` y `salida/CleanBOX.zip`, siempre con firma anónima. Es la misma para todos y se puede compartir. Los permisos se repiten en cada versión, y la app avisa.
 - **Aviso de la biblioteca multimedia:** saltaba al entrar en `Library/Caches/com.apple.Music`. Ahora esa caché solo se mira si el permiso ya está dado.
 - `permisos.rs` consulta el estado con `TCCAccessPreflight`, que no es una función pública de Apple. Si desaparece, la app muestra "No se sabe" y sigue funcionando.
@@ -114,7 +114,7 @@ C de metal con un cubo de cristal, siempre en oscuro. `diseno/logo/generar.py` t
 
 - Todas las versiones se firman con el mismo certificado propio, que solo lleva el nombre "CleanBOX". macOS reconoce la nueva como la misma app y conserva los permisos de cada usuario. Sustituye a lo que dice la 0.4.2 sobre repetir los permisos.
 - Al pasar de una versión anterior a la 0.8.1 hay que darlos una última vez.
-- El certificado está en `~/Library/Application Support/CleanBOX-firma`, fuera del proyecto. Hay copia en el repositorio privado `cleanbox-firma` de GitHub, con las instrucciones para recuperarlo en otro Mac (probadas). **Ese repositorio no se hace público ni se comparte, y el certificado no se mete en el del código:** quien lo tenga podría hacer una app que heredara esos permisos. Si se pierde, todos tendrían que dar los permisos otra vez. Caduca en 2051.
+- El certificado no está en este repositorio. Caduca en 2051.
 - `construir.sh` se detiene si falta o si la firma no coincide.
 - No evita el aviso de macOS la primera vez que se abre la app en otro Mac: eso exige la cuenta de pago de Apple.
 - Ajustes, protecciones e historial están en `~/Library/Application Support/app.cleanbox.escritorio` y no dependen de la versión.

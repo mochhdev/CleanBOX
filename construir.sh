@@ -2,6 +2,7 @@
 # Prepara las pantallas, compila y crea salida/CleanBOX.app y salida/CleanBOX.zip, sin instalarla.
 # Se firma siempre con el mismo certificado anónimo, "CleanBOX": así macOS sabe que la versión nueva
 # es la misma app y conserva los permisos de cada usuario. Está fuera del proyecto y no se comparte.
+# Sin ese certificado, "./construir.sh anonima" crea una app para uno mismo.
 set -euo pipefail
 cd "$(dirname "$0")"
 command -v cargo >/dev/null || PATH="$(ls -d "$HOME"/.rustup/toolchains/stable-*/bin | head -1):$PATH"
@@ -12,7 +13,7 @@ node --no-warnings -e 'const m=require("module"),f=require("fs");f.writeFileSync
 [ "${1:-}" = pantallas ] && exit 0
 FIRMA="$HOME/Library/Application Support/CleanBOX-firma"
 # Con otra firma, todos perderían sus permisos: mejor no crear nada.
-[ -f "$FIRMA/firma.keychain-db" ] || { echo "Falta el certificado de CleanBOX en $FIRMA"; exit 1; }
+[ "${1:-}" = anonima ] || [ -f "$FIRMA/firma.keychain-db" ] || { echo "Falta el certificado de CleanBOX. Para crear una app para ti: ./construir.sh anonima"; exit 1; }
 # Las rutas de este equipo no se quedan escritas en el programa.
 RUSTFLAGS="--remap-path-prefix=$HOME=/" cargo build --release -p cleanbox --features tauri/custom-protocol
 A=salida/CleanBOX.app
@@ -42,9 +43,14 @@ cat > "$A/Contents/Info.plist" <<'P'
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 P
-security unlock-keychain -p "$(cat "$FIRMA/clave")" "$FIRMA/firma.keychain-db"
-HUELLA=1776567B968E04285B27B3505A6077B75D8083B1
-codesign --force --sign "$HUELLA" --keychain "$FIRMA/firma.keychain-db" "$A"
-codesign --verify --strict "-R=identifier \"app.cleanbox.escritorio\" and certificate leaf = H\"$HUELLA\"" "$A"
+if [ "${1:-}" = anonima ]; then
+  codesign --force --sign - "$A"
+else
+  security unlock-keychain -p "$(cat "$FIRMA/clave")" "$FIRMA/firma.keychain-db"
+  HUELLA=1776567B968E04285B27B3505A6077B75D8083B1
+  codesign --force --sign "$HUELLA" --keychain "$FIRMA/firma.keychain-db" "$A"
+  codesign --verify --strict "-R=identifier \"app.cleanbox.escritorio\" and certificate leaf = H\"$HUELLA\"" "$A"
+fi
 rm -f salida/*.zip && ditto -c -k --keepParent "$A" salida/CleanBOX.zip
 echo "Creada $A: $(du -sh "$A" | cut -f1)"
+./instalador.sh
