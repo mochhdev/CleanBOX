@@ -19,9 +19,10 @@ pub struct Defensa {
 const DEFENDER: &str = "Microsoft Defender";
 
 /// Texto fijo. Si una de las dos preguntas falla, la otra sigue valiendo.
+/// Sin ese `else`, una fecha que falta llegaría como `{}` y no se entendería nada de la respuesta.
 const PREGUNTA: &str = "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; \
 [Console]::OutputEncoding=New-Object System.Text.UTF8Encoding $false; \
-function f($t) { if ($t) { ([DateTimeOffset]$t).ToUnixTimeSeconds() } }; $d=$null; $o=@(); \
+function f($t) { if ($t) { ([DateTimeOffset]$t).ToUnixTimeSeconds() } else { $null } }; $d=$null; $o=@(); \
 try { $s=Get-MpComputerStatus; $d=@{ activo=[bool]$s.AntivirusEnabled; tiempo_real=[bool]$s.RealTimeProtectionEnabled; \
 rapido=(f $s.QuickScanEndTime); completo=(f $s.FullScanEndTime); actualizado=(f $s.AntivirusSignatureLastUpdated) } } catch {}; \
 try { $o=@(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct | ForEach-Object { @{ nombre=[string]$_.displayName; estado=[long]$_.productState } }) } catch {}; \

@@ -125,10 +125,13 @@ fn main() {
 
     let t = Instant::now();
     println!("con fecha de uso: {}", v.iter().filter(|a| a.ultimo_uso.is_some()).count());
+    let antes = virus::estado();
+    println!("defensa antes de analizar: {antes:?}");
     let (t, r) = (Instant::now(), virus::analizar(Duration::from_secs(90)));
     println!("análisis de Defender: {r:?} en {:?}", t.elapsed());
     let e = virus::estado();
     println!("defensa: {e:?} en {:?}", t.elapsed());
+    ok(antes.activo.is_some() && antes.nombre.is_some(), "entiende el estado de Defender aunque nunca haya analizado");
     ok(r.is_err() || e.ultima.is_some(), "solo da por hecho un análisis que Windows confirma");
     println!("{}", if mal == 0 { "EQUIPO CORRECTO".into() } else { format!("{mal} fallos") });
     std::process::exit(mal.min(1));
