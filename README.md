@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/icono.png" width="120" alt=""></p>
 <h1 align="center">CleanBOX</h1>
 <p align="center">Mira qué ocupa espacio en tu Mac o en tu PC con Windows, entiende qué pasa si lo quitas y decide tú.</p>
-<p align="center"><a href="../../releases/latest"><b>Descargar para Mac</b></a> · <a href="../../releases/latest"><b>Descargar para Windows</b></a></p>
+<p align="center"><a href="../../releases/latest"><b>Descargar para Mac</b></a> · <a href="../../releases/tag/v1.3.0"><b>Descargar para Windows</b></a></p>
 
 ![Resumen de CleanBOX con el espacio libre y dónde se puede ganar más](docs/captura.jpg)
 
@@ -14,9 +14,10 @@
 - **Virus**: compara tus apps, tus descargas y lo que se abre solo con las reglas de virus que Apple incluye en macOS.
 - **Memoria**: qué programas la usan y qué pasa si los cierras.
 - **Time Machine**: las copias que macOS guarda en el propio disco, lo que ocupan y cuáles puedes borrar.
+- **iPhone** (en desarrollo, solo en Mac): conéctalo por cable para ver qué ocupa cada app, vaciar la caché de Telegram, TikTok y Spotify, quitar apps y encontrar las fotos y vídeos que más pesan.
 - **Historial**: todo lo que has limpiado. Lo que CleanBOX mandó a la Papelera se puede devolver a su sitio mientras siga allí.
 
-**Nada se borra sin que lo confirmes.** No hay cuentas ni anuncios, y no envía datos tuyos: todo se queda en tu equipo. Solo se conecta a GitHub para ver si hay una versión nueva, y se puede desactivar en Ajustes.
+**Nada se borra sin que lo confirmes.** No hay cuentas ni anuncios, y no envía datos tuyos: todo se queda en tu equipo. Solo se conecta a GitHub para ver si hay una versión nueva, y se puede desactivar en Ajustes. Si usas el apartado iPhone, también habla con Apple: mira [qué se conecta](#iphone-en-desarrollo).
 
 ### Qué cambia en Windows
 
@@ -27,9 +28,20 @@
 | **Restos de apps borradas** | Todos los que no encajan con ninguna app | Solo los de programas que CleanBOX ha visto instalados |
 | **Virus** | Busca con las reglas de Apple | Le pide un análisis rápido a Microsoft Defender y te dice el resultado |
 | **Time Machine** | Sí | No existe en Windows |
+| **iPhone** | En desarrollo | Todavía no |
 | **Recuperar lo borrado** | Desde el Historial o la Papelera | Desde el Historial o la Papelera de reciclaje |
 
 ![CleanBOX en Windows](docs/captura-windows.jpg)
+
+## iPhone (en desarrollo)
+
+Hace falta un cable, un iPhone con **iOS 27** en español y el **Modo desarrollador** activado (Ajustes → Privacidad y seguridad). Reduce un poco la protección del iPhone: puedes apagarlo al terminar. CleanBOX te guía paso a paso.
+
+- Maneja la pantalla del iPhone por ti y se para si ve algo que no espera. **No lo toques mientras trabaja.**
+- **En el iPhone no hay Papelera.** «Eliminar para siempre» borra la app y todo lo que guarda. Siempre se pide confirmación.
+- Las fotos y vídeos solo se ven y se copian: se borran desde la app Fotos.
+- Necesita una pieza de Apple que viene con Xcode. Si no lo tienes, CleanBOX te ofrece descargarla (unos 40 MB) de una [copia pública](https://github.com/doronz88/DeveloperDiskImage). Esa descarga todavía no se ha probado.
+- **Qué se conecta:** al preparar el iPhone, se pide a Apple una firma para ese aparato, y para eso Apple recibe su identificador. Tus fotos, apps y datos no salen de tus equipos.
 
 ## Instalar en Mac
 
@@ -44,7 +56,7 @@ Hace falta un **Mac con chip Apple** (M1 o posterior). Está probada en macOS 27
 
 Hace falta un PC de 64 bits con Windows 10 u 11.
 
-1. Descarga el archivo `.exe` de la [última versión](../../releases/latest) y ábrelo.
+1. Descarga el archivo `.exe` de la [1.3.0](../../releases/tag/v1.3.0), la última para Windows, y ábrelo.
 2. Si sale «Windows protegió su PC», pulsa **Más información** y **Ejecutar de todas formas**. Sale porque la app no lleva una firma de pago.
 3. Sigue los pasos. Se instala solo para tu usuario y no pide permisos de administrador.
 
@@ -112,3 +124,5 @@ Cómo está organizada y cómo se prueba: [docs/DESARROLLO.md](docs/DESARROLLO.m
 ## Licencia
 
 [GPL-3.0](LICENSE). Se ofrece sin garantía: revisa siempre lo que marcas antes de borrar. La letra es Instrument Sans, con licencia [OFL](app/ui/letra/OFL.txt).
+
+El apartado iPhone usa [iphone-control](https://github.com/Derrors/iphone-control) e [idevice](https://github.com/jkcoxson/idevice), con licencia MIT: [autores y licencias](docs/LICENCIAS-IPHONE.md).

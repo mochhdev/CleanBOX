@@ -66,7 +66,7 @@ Solo lectura en este Mac (27 de diciembre): 38 apps y 46,6 GB medidos en 5-7 s; 
 - Los símbolos del menú están en `MENU` (`app.ts`); las animaciones solo mueven y giran, y se apagan con "Reducir movimiento".
 - Probado en la app real con cosas creadas para eso: cerrar un programa, mover una app y su caché a la Papelera, y borrar una copia. Ninguna pidió contraseña.
 
-## iPhone (en desarrollo, rama `iphone`)
+## iPhone (en desarrollo, solo en Mac)
 
 - **Base:** `iphone-control` e `idevice`, con licencia MIT y fijados a un código revisado. Antes de subir de versión hay que volver a revisarlos. Necesita iOS 27, Modo desarrollador y la pieza de desarrollo de Apple: la de Xcode o, si no está, la que se descarga al pulsar el botón, en los datos de CleanBOX. Windows, aparcado por decisión del usuario (27-12-2026).
 - **Tocar:** siempre con `Telefono::tocar`. Lee la pantalla, exige la app y los textos esperados y el nombre exacto del botón, y pregunta al iPhone qué hay en ese punto. Ante cualquier duda, para.

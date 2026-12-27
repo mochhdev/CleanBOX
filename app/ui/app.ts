@@ -1597,11 +1597,16 @@ async function analizar(): Promise<void> {
 }
 
 for (const [id, texto, d] of MENU) {
-  if (enWindows && id === "tm") continue;
+  // El iPhone, de momento, solo se maneja desde el Mac.
+  if (enWindows && (id === "tm" || id === "iphone")) continue;
   const b = document.createElement("button");
   b.dataset.id = id;
   b.append(icono(d), nodo("span", "", texto));
-  b.onclick = () => ver(ultima[id] ?? id);
+  b.onclick = () => {
+    const entra = b.getAttribute("aria-current") !== "page";
+    ver(ultima[id] ?? id);
+    if (id === "iphone" && entra) abrir("Esta opción está en desarrollo", "", [], "", null, "Entendido");
+  };
   $(ABAJO.includes(id) ? "menu-abajo" : "menu").append(b);
 }
 for (const p of document.querySelectorAll<HTMLElement>("[data-grupo]")) {

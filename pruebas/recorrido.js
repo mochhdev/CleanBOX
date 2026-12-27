@@ -45,7 +45,7 @@
     await espera(() => !fila("#b-lista", "carpeta vieja"), "sin la carpeta"); await ok(fila("#b-lista", "se queda"), "Papelera: quita solo lo marcado");
     await invoca("quitar_de_papelera", { ids: ["/etc/hosts"], entiendo: true, canal: new window.__TAURI__.core.Channel() }).then(() => { throw new Error("acepta algo de fuera de la Papelera"); }, (e) => di(`bien: ${e}`));
     // El iPhone es inventado: sale de pruebas/iphone.json.
-    q("[data-id=iphone]").click(); await ok(/Conecta el iPhone por cable/.test(q("#i-pasos").innerText) && q("#i-analizar").hidden, "sin iPhone enseña los pasos y no deja analizar");
+    q("[data-id=iphone]").click(); await ok(/Conecta el iPhone por cable/.test(q("#i-pasos").innerText) && q("#i-analizar").hidden, "sin iPhone enseña los pasos y no deja analizar"); await ok(q("#dialogo").open && /en desarrollo/.test(dialogo()), "iPhone: avisa de que está en desarrollo"); q("#d-no").click();
     await espera(() => !q("#i-analizar").hidden, "iPhone conectado"); await ok(!q("#i-pasos").children.length, "al conectarlo desaparecen los pasos");
     q("#i-analizar").click(); await espera(() => /10 apps/.test(q("#i-estado").textContent), "iPhone leído"); await di(q("#v-iphone").innerText.replace(/\n+/g, " | "));
     await ok(/47 GB/.test(q("#i-libre").textContent) && /11,\d GB/.test(fila("#i-lista", "Fotos y vídeos").innerText) && fila("#i-lista", "Vídeos cortos"), "el resumen del iPhone dice en qué se va el espacio");
@@ -75,7 +75,7 @@
     q("#d-ok").click(); q("#d-si").click(); await espera(() => /eliminados del iPhone/.test(dialogo()), "iPhone limpiado"); await di(dialogo());
     await ok(/no deja eliminarla/.test(dialogo()) && /Juego viejo, con sus datos/.test(dialogo()) && /Vídeos cortos, conservando/.test(dialogo()), "iPhone: dice qué ha quitado y qué no"); q("#d-no").click();
     q("[data-id=historial]").click(); await ok(/iPhone · Quitado del iPhone/.test(q("#historial").innerText), "el Historial distingue lo del iPhone");
-    q("[data-id=iphone]").click(); pesta("Resumen"); q("#i-analizar").click(); await espera(() => /8 apps/.test(q("#i-estado").textContent), "iPhone leído otra vez");
+    q("[data-id=iphone]").click(); q("#d-no").click(); pesta("Resumen"); q("#i-analizar").click(); await espera(() => /8 apps/.test(q("#i-estado").textContent), "iPhone leído otra vez");
     pesta("Apps"); for (const n of ["Navegador", "Editor de fotos", "Música"]) fila("#j-lista", n).querySelector("input").click();
     q("#v-iapps [data-irevisar]").click(); q("#d-si").click(); await espera(() => q("#d-si").textContent === "Parar", "botón Parar"); q("#d-si").click();
     await espera(() => /Parado antes de tocarla/.test(dialogo()), "iPhone parado"); await di(dialogo()); await ok(fila("#d-lista", "Música").innerText.includes("Sin quitar"), "iPhone: Parar deja lo demás sin tocar"); q("#d-no").click();
