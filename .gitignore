@@ -1,0 +1,7 @@
+target/
+app/dist/
+salida/
+.DS_Store
+*.p12
+*.pem
+*.keychain-db

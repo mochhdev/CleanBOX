@@ -1,0 +1,175 @@
+# Una ficha por caché. Las rutas parten de la carpeta de usuario.
+# cerrar: apps que deben estar cerradas. contenido: se vacía la carpeta, pero no se quita.
+# grupo: segura (sale marcada), decide (sin marcar) o riesgo (sin marcar, se pierden datos).
+
+[[cache]]
+id = "chrome"
+nombre = "Google Chrome"
+grupo = "segura"
+explicacion = "Las webs cargan algo más lentas la primera vez. No cierra tus sesiones."
+etiqueta = "No pierdes datos"
+cerrar = ["Google Chrome"]
+rutas = ["Library/Caches/Google/Chrome"]
+
+[[cache]]
+id = "npm"
+nombre = "npm"
+grupo = "segura"
+explicacion = "Las próximas instalaciones se descargan de nuevo."
+etiqueta = "No pierdes datos"
+rutas = [".npm/_cacache"]
+
+[[cache]]
+id = "gradle"
+nombre = "Gradle"
+grupo = "segura"
+explicacion = "La próxima compilación tarda más y necesita internet."
+etiqueta = "No pierdes datos"
+rutas = [".gradle/caches"]
+
+[[cache]]
+id = "deriveddata"
+nombre = "Xcode, archivos temporales"
+grupo = "segura"
+explicacion = "La próxima compilación en Xcode tarda más."
+etiqueta = "No pierdes datos"
+cerrar = ["Xcode"]
+rutas = ["Library/Developer/Xcode/DerivedData"]
+
+[[cache]]
+id = "descargas-programacion"
+nombre = "pip, Homebrew y node-gyp"
+grupo = "segura"
+explicacion = "Las próximas instalaciones se descargan de nuevo."
+etiqueta = "No pierdes datos"
+rutas = ["Library/Caches/pip", "Library/Caches/Homebrew", "Library/Caches/node-gyp"]
+
+[[cache]]
+id = "actualizadores"
+nombre = "Actualizaciones ya descargadas"
+grupo = "segura"
+explicacion = "Cada app descarga la suya otra vez si le hace falta."
+etiqueta = "No pierdes datos"
+rutas = ["Library/Caches/*ShipIt", "Library/Caches/*-updater"]
+
+[[cache]]
+id = "codex"
+nombre = "Codex"
+grupo = "decide"
+explicacion = "Tendrá que descargar otra vez sus herramientas."
+etiqueta = "Necesita internet"
+cerrar = ["Codex"]
+rutas = [".cache/codex-runtimes"]
+
+[[cache]]
+id = "nuget"
+nombre = "NuGet"
+grupo = "decide"
+explicacion = "Sin internet, tus proyectos .NET pueden no compilar."
+etiqueta = "Necesita internet"
+rutas = [".nuget/packages"]
+
+[[cache]]
+id = "playwright"
+nombre = "Playwright"
+grupo = "decide"
+explicacion = "Hay que reinstalar sus navegadores para las pruebas web."
+etiqueta = "Necesita internet"
+rutas = ["Library/Caches/ms-playwright"]
+
+[[cache]]
+id = "registros"
+nombre = "Registros"
+grupo = "decide"
+explicacion = "Ayudan a investigar fallos de las apps."
+etiqueta = "Pierdes registros"
+rutas = ["Library/Logs"]
+contenido = true
+
+[[cache]]
+id = "maven"
+nombre = "Maven"
+grupo = "decide"
+explicacion = "Se pierden los paquetes que instalaste a mano."
+etiqueta = "Revisa antes"
+rutas = [".m2/repository"]
+
+[[cache]]
+id = "ide-antiguos"
+nombre = "Versiones antiguas de JetBrains y Android Studio"
+grupo = "decide"
+explicacion = "Se pierde el historial local de esas versiones. La actual no cambia."
+etiqueta = "Revisa antes"
+rutas = ["Library/Caches/JetBrains/*", "Library/Caches/Google/AndroidStudio*"]
+versiones = "antiguas"
+cerrar = ["IntelliJ IDEA", "Android Studio", "PyCharm", "WebStorm", "CLion", "DataGrip", "Rider", "GoLand", "PhpStorm", "RubyMine"]
+
+[[cache]]
+id = "ide-actual"
+nombre = "JetBrains y Android Studio, versión actual"
+grupo = "riesgo"
+explicacion = "Perderías el historial local de tus proyectos y habría que volver a indexarlos."
+etiqueta = "Perderías datos"
+rutas = ["Library/Caches/JetBrains/*", "Library/Caches/Google/AndroidStudio*"]
+versiones = "actual"
+cerrar = ["IntelliJ IDEA", "Android Studio", "PyCharm", "WebStorm", "CLion", "DataGrip", "Rider", "GoLand", "PhpStorm", "RubyMine"]
+
+[[cache]]
+id = "firefox"
+nombre = "Firefox"
+grupo = "segura"
+explicacion = "Las webs cargan algo más lentas la primera vez. No cierra tus sesiones."
+etiqueta = "No pierdes datos"
+cerrar = ["Firefox"]
+rutas = ["Library/Caches/Firefox"]
+
+[[cache]]
+id = "edge"
+nombre = "Microsoft Edge"
+grupo = "segura"
+explicacion = "Las webs cargan algo más lentas la primera vez. No cierra tus sesiones."
+etiqueta = "No pierdes datos"
+cerrar = ["Microsoft Edge"]
+rutas = ["Library/Caches/Microsoft Edge"]
+
+[[cache]]
+id = "brave"
+nombre = "Brave"
+grupo = "segura"
+explicacion = "Las webs cargan algo más lentas la primera vez. No cierra tus sesiones."
+etiqueta = "No pierdes datos"
+cerrar = ["Brave Browser"]
+rutas = ["Library/Caches/BraveSoftware/Brave-Browser"]
+
+[[cache]]
+id = "yarn"
+nombre = "Yarn"
+grupo = "segura"
+explicacion = "Las próximas instalaciones se descargan de nuevo."
+etiqueta = "No pierdes datos"
+rutas = ["Library/Caches/Yarn"]
+
+[[cache]]
+id = "cocoapods"
+nombre = "CocoaPods"
+grupo = "segura"
+explicacion = "Las próximas instalaciones se descargan de nuevo."
+etiqueta = "No pierdes datos"
+rutas = ["Library/Caches/CocoaPods"]
+
+[[cache]]
+id = "go"
+nombre = "Go"
+grupo = "segura"
+explicacion = "La próxima compilación tarda más."
+etiqueta = "No pierdes datos"
+rutas = ["Library/Caches/go-build"]
+
+[[cache]]
+id = "spotify"
+nombre = "Spotify"
+grupo = "decide"
+explicacion = "La música se vuelve a cargar desde internet."
+etiqueta = "Necesita internet"
+cerrar = ["Spotify"]
+rutas = ["Library/Caches/com.spotify.client"]

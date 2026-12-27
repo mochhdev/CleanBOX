@@ -1,0 +1,245 @@
+# Qué es cada app y qué avisar al desinstalarla. No bloquean nada: solo informan.
+# id: identificador exacto, o el principio si acaba en punto.
+# Si no se sabe con seguridad qué hace una app, no se pone: la app lo dice.
+
+[para]
+"com.google.android.studio" = "Programa para crear apps de Android."
+"org.apache.netbeans" = "Programa para escribir código, sobre todo en Java."
+"com.barebones.bbedit" = "Editor de texto y de código."
+"com.brother.iprint-and-scan" = "Imprime y escanea con impresoras Brother."
+"com.anthropic.claudefordesktop" = "Asistente de inteligencia artificial de Anthropic."
+"org.desmume.DeSmuME" = "Emulador para jugar a juegos de Nintendo DS."
+"com.docker.docker" = "Ejecuta programas y servidores en contenedores aislados. Lo usan programadores."
+"com.google.Chrome" = "Navegador de Google para ver páginas web."
+"com.jetbrains.intellij" = "Programa para escribir código, sobre todo en Java y Kotlin."
+"com.jetbrains.intellij.ce" = "Programa para escribir código, sobre todo en Java y Kotlin."
+"com.jetbrains.pycharm" = "Programa para escribir código en Python."
+"com.jetbrains.WebStorm" = "Programa para crear páginas y aplicaciones web."
+"com.jetbrains.datagrip" = "Programa para trabajar con bases de datos."
+"com.jetbrains.CLion" = "Programa para escribir código en C y C++."
+"com.jetbrains.toolbox" = "Instala y actualiza los programas de JetBrains."
+"com.apple.iWork.Keynote" = "Presentaciones de Apple."
+"com.apple.iWork.Numbers" = "Hojas de cálculo de Apple."
+"com.apple.iWork.Pages" = "Documentos de texto de Apple."
+"com.apple.Keynote" = "Presentaciones de Apple."
+"com.apple.Numbers" = "Hojas de cálculo de Apple."
+"com.apple.Pages" = "Documentos de texto de Apple."
+"com.apple.iMovieApp" = "Editor de vídeo sencillo de Apple."
+"com.apple.garageband10" = "Crea y graba música."
+"com.apple.logic10" = "Producción de música profesional."
+"com.apple.FinalCut" = "Editor de vídeo profesional de Apple."
+"com.apple.dt.Xcode" = "Programa de Apple para crear apps de iPhone y Mac."
+"LTC.LTspice" = "Simula circuitos electrónicos."
+"com.elsevier.mendeley" = "Organiza artículos y citas para trabajos académicos."
+"com.microsoft.wdav.shim" = "Parte de Microsoft Defender, el antivirus de Microsoft."
+"com.microsoft.wdav" = "Antivirus de Microsoft."
+"com.microsoft.Excel" = "Hojas de cálculo de Microsoft."
+"com.microsoft.Word" = "Documentos de texto de Microsoft."
+"com.microsoft.Powerpoint" = "Presentaciones de Microsoft."
+"com.microsoft.Outlook" = "Correo y calendario de Microsoft."
+"com.microsoft.onenote.mac" = "Cuaderno para tomar notas, de Microsoft."
+"com.microsoft.teams2" = "Reuniones, clases y chat de Microsoft."
+"com.microsoft.teams" = "Versión antigua de Teams, para reuniones y chat."
+"com.microsoft.OneDrive" = "Guarda tus archivos en la nube de Microsoft."
+"com.microsoft.VSCode" = "Editor de código de Microsoft."
+"com.microsoft.edgemac" = "Navegador de Microsoft para ver páginas web."
+"com.microsoft.rdc.macos" = "Controla un ordenador con Windows a distancia."
+"es.o2online.cloud" = "Guarda tus fotos y archivos en la nube de O2."
+"ai.opencode.desktop" = "Asistente de inteligencia artificial para programar."
+"ch.protonvpn.mac" = "VPN: conecta a internet de forma privada a través de otro servidor."
+"com.tunnelbear.mac.TunnelBear" = "VPN: conecta a internet de forma privada a través de otro servidor."
+"com.nordvpn." = "VPN: conecta a internet de forma privada a través de otro servidor."
+"com.expressvpn." = "VPN: conecta a internet de forma privada a través de otro servidor."
+"es.rtve.HDiPad" = "Series, programas y directos de RTVE."
+"com.electron.smowlcm" = "Vigila los exámenes online: comprueba quién eres y qué haces durante la prueba."
+"ru.keepcoder.Telegram" = "Mensajes, grupos y canales."
+"org.telegram.desktop" = "Mensajes, grupos y canales."
+"net.whatsapp.WhatsApp" = "Mensajes y llamadas, conectado a tu móvil."
+"com.install4j.1106-5897-7327-6550.5" = "Dibuja diagramas para diseñar programas, como los UML."
+"org.wireshark.Wireshark" = "Analiza lo que pasa por una red. Lo usan informáticos."
+"com.adobe.Acrobat.Pro" = "Lee, edita y firma documentos PDF."
+"com.adobe.Reader" = "Lee y firma documentos PDF."
+"com.adobe.Photoshop" = "Editor de fotos profesional."
+"com.adobe.illustrator" = "Dibujo e ilustración profesional."
+"com.adobe.acc.AdobeCreativeCloud" = "Instala y actualiza los programas de Adobe."
+"com.spotify.client" = "Música y pódcast por internet."
+"org.mozilla.firefox" = "Navegador para ver páginas web."
+"com.brave.Browser" = "Navegador que bloquea anuncios."
+"com.operasoftware.Opera" = "Navegador para ver páginas web."
+"company.thebrowser.Browser" = "Navegador Arc, para ver páginas web."
+"org.videolan.vlc" = "Reproduce casi cualquier vídeo o canción."
+"com.colliderli.iina" = "Reproduce vídeos."
+"us.zoom.xos" = "Videollamadas y reuniones."
+"com.hnc.Discord" = "Chat y voz por grupos, muy usado para jugar."
+"com.tinyspeck.slackmacgap" = "Chat para equipos de trabajo."
+"com.skype.skype" = "Llamadas y videollamadas."
+"org.whispersystems.signal-desktop" = "Mensajes privados."
+"notion.id" = "Notas, documentos y tareas."
+"md.obsidian" = "Notas enlazadas que se guardan en tu equipo."
+"com.figma.Desktop" = "Diseño de pantallas y prototipos."
+"com.canva.CanvaDesktop" = "Diseños, carteles y presentaciones con plantillas."
+"com.valvesoftware.steam" = "Tienda y biblioteca de juegos."
+"com.epicgames.EpicGamesLauncher" = "Tienda y biblioteca de juegos."
+"com.obsproject.obs-studio" = "Graba la pantalla y retransmite en directo."
+"org.audacityteam.audacity" = "Graba y edita sonido."
+"org.gimp.gimp-2.10" = "Editor de fotos gratuito."
+"org.inkscape.Inkscape" = "Dibujo e ilustración gratuito."
+"org.blenderfoundation.blender" = "Crea modelos y animaciones 3D."
+"org.libreoffice.script" = "Documentos, hojas de cálculo y presentaciones, gratis."
+"com.getdropbox.dropbox" = "Guarda tus archivos en la nube."
+"com.google.drivefs" = "Tus archivos de Google Drive en el equipo."
+"com.postmanlabs.mac" = "Prueba conexiones entre programas. Lo usan programadores."
+"com.googlecode.iterm2" = "Terminal para escribir órdenes."
+"com.todesktop.230313mzl4w4u92" = "Editor de código con inteligencia artificial (Cursor)."
+"com.openai.chat" = "Asistente de inteligencia artificial de OpenAI."
+"com.openai.codex" = "Asistente de OpenAI para programar."
+"com.raycast.macos" = "Buscador rápido para abrir apps y hacer tareas."
+"com.1password.1password" = "Guarda tus contraseñas."
+"com.bitwarden.desktop" = "Guarda tus contraseñas."
+"com.teamviewer.TeamViewer" = "Controla otro ordenador a distancia."
+"com.anydesk.anydesk" = "Controla otro ordenador a distancia."
+"com.vmware.fusion" = "Usa Windows u otros sistemas dentro del Mac."
+"com.parallels.desktop.console" = "Usa Windows dentro del Mac."
+"org.virtualbox.app.VirtualBox" = "Usa otros sistemas dentro del Mac."
+"com.utmapp.UTM" = "Usa otros sistemas dentro del Mac."
+"org.qbittorrent.qBittorrent" = "Descarga archivos por torrent."
+"com.transmissionbt.Transmission" = "Descarga archivos por torrent."
+"com.macpaw.CleanMyMac" = "Limpiador de otra marca."
+"org.zotero.zotero" = "Organiza artículos y citas para trabajos académicos."
+"com.rstudio.desktop" = "Programa para estadística con el lenguaje R."
+"com.mathworks.matlab" = "Cálculo y simulación para ciencia e ingeniería."
+"cc.arduino.IDE2" = "Programa placas Arduino."
+"com.unity3d.unityhub" = "Instala y abre Unity, para crear juegos."
+
+[[app]]
+id = "com.docker.docker"
+aviso = "Puede guardar contenedores y datos de tus proyectos."
+
+[[app]]
+id = "com.microsoft.OneDrive"
+aviso = "Comprueba antes que todos tus archivos se han subido."
+
+[[app]]
+id = "com.dropbox."
+aviso = "Comprueba antes que todos tus archivos se han subido."
+
+[[app]]
+id = "com.microsoft.Word"
+aviso = "Para volver a instalarla quizá necesites la cuenta con la licencia."
+
+[[app]]
+id = "com.microsoft.Excel"
+aviso = "Para volver a instalarla quizá necesites la cuenta con la licencia."
+
+[[app]]
+id = "com.microsoft.Powerpoint"
+aviso = "Para volver a instalarla quizá necesites la cuenta con la licencia."
+
+[[app]]
+id = "com.microsoft.Outlook"
+aviso = "Para volver a instalarla quizá necesites la cuenta con la licencia."
+
+[[app]]
+id = "ch.protonvpn."
+aviso = "Al quitarla pierdes su conexión VPN y su configuración."
+
+[[app]]
+id = "com.tunnelbear."
+aviso = "Al quitarla pierdes su conexión VPN y su configuración."
+
+[[app]]
+id = "com.apple.dt.Xcode"
+aviso = "Sirve para crear apps. Volver a instalarla es una descarga grande."
+
+# Qué pasa al cerrar un programa. `programas` son los que no tienen ventana, por el nombre de su archivo.
+[[cerrar]]
+ids = ["com.google.Chrome", "com.microsoft.edgemac", "org.mozilla.firefox", "com.brave.Browser", "com.operasoftware.Opera", "company.thebrowser.Browser", "com.apple.Safari"]
+texto = "Se cierran todas sus pestañas. Lo que estés escribiendo en una web se pierde."
+
+[[cerrar]]
+ids = ["com.anthropic.claudefordesktop", "com.openai.chat", "com.openai.codex", "ai.opencode.desktop"]
+texto = "Se corta lo que esté respondiendo o haciendo. Tus conversaciones no se borran."
+
+[[cerrar]]
+ids = ["com.anthropic.claude-code"]
+programas = ["claude", "opencode", "codex"]
+texto = "Es un asistente para programar. Se corta la tarea que tenga en marcha."
+
+[[cerrar]]
+ids = ["com.microsoft.OneDrive", "es.o2online.cloud", "com.getdropbox.dropbox", "com.google.drivefs"]
+texto = "Tus archivos dejan de sincronizarse con la nube hasta que la abras."
+
+[[cerrar]]
+ids = ["ch.protonvpn.", "com.tunnelbear.", "com.nordvpn.", "com.expressvpn."]
+texto = "Puede que te desconectes de la VPN."
+
+[[cerrar]]
+ids = ["com.electron.smowlcm"]
+texto = "Si estás en un examen, dejaría de vigilarlo y podría darte problemas."
+
+[[cerrar]]
+ids = ["ru.keepcoder.Telegram", "org.telegram.desktop", "net.whatsapp.WhatsApp", "org.whispersystems.signal-desktop", "com.tinyspeck.slackmacgap", "com.microsoft.Outlook", "com.apple.mail", "com.apple.MobileSMS"]
+texto = "Dejas de recibir sus avisos en este Mac hasta que la abras."
+
+[[cerrar]]
+ids = ["com.microsoft.teams2", "com.microsoft.teams", "us.zoom.xos", "com.hnc.Discord", "com.skype.skype", "com.apple.FaceTime"]
+texto = "Si estás en una llamada, sales de ella."
+
+[[cerrar]]
+ids = ["com.docker.docker"]
+texto = "Se paran los contenedores que tengas en marcha."
+
+[[cerrar]]
+ids = ["com.microsoft.Word", "com.microsoft.Excel", "com.microsoft.Powerpoint", "com.apple.iWork.", "com.apple.Keynote", "com.apple.Numbers", "com.apple.Pages", "com.apple.TextEdit", "com.adobe.", "org.libreoffice.script", "LTC.LTspice", "com.install4j."]
+texto = "Se cierran tus documentos. Si falta algo por guardar, debería preguntarte."
+
+[[cerrar]]
+ids = ["com.apple.dt.Xcode", "com.google.android.studio", "com.jetbrains.", "com.microsoft.VSCode", "org.apache.netbeans", "com.todesktop.230313mzl4w4u92"]
+texto = "Se cierran tus proyectos y se para lo que esté compilando o ejecutando."
+
+[[cerrar]]
+ids = ["com.apple.Terminal", "com.googlecode.iterm2"]
+texto = "Se corta todo lo que se esté ejecutando en sus ventanas."
+
+[[cerrar]]
+ids = ["com.apple.ActivityMonitor", "com.apple.systempreferences", "com.apple.calculator", "com.apple.Preview"]
+texto = "No pasa nada: puedes volver a abrirla cuando quieras."
+
+[[cerrar]]
+ids = ["com.spotify.client", "com.apple.Music", "org.videolan.vlc", "com.colliderli.iina", "com.apple.TV"]
+texto = "Se para lo que esté sonando."
+
+[[cerrar]]
+ids = ["com.valvesoftware.steam", "com.epicgames.EpicGamesLauncher", "org.qbittorrent.qBittorrent", "com.transmissionbt.Transmission"]
+texto = "Se paran las descargas hasta que la abras."
+
+[[cerrar]]
+ids = ["com.1password.1password", "com.bitwarden.desktop"]
+texto = "Tendrás que desbloquearla cuando la vuelvas a abrir."
+
+[[cerrar]]
+ids = ["com.vmware.fusion", "com.parallels.desktop.console", "org.virtualbox.app.VirtualBox", "com.utmapp.UTM", "com.apple.iphonesimulator"]
+texto = "Se para el sistema que tengas abierto dentro."
+
+[[cerrar]]
+ids = ["com.obsproject.obs-studio", "org.audacityteam.audacity"]
+texto = "Se corta la grabación que tengas en marcha."
+
+[[cerrar]]
+ids = ["com.microsoft.wdav"]
+texto = "Es tu antivirus. Lo normal es que se vuelva a abrir solo."
+
+[[cerrar]]
+ids = []
+programas = ["node", "python", "java", "dotnet", "ruby", "php", "deno", "bun"]
+texto = "Ejecuta código: puede ser un servidor o una herramienta de tus proyectos. Se para sin preguntar."
+
+[[cerrar]]
+ids = []
+programas = ["postgres", "mysqld", "mongod", "redis-server"]
+texto = "Es una base de datos. Los programas que la usen dejarán de funcionar hasta que la abras."
+
+[[cerrar]]
+ids = []
+programas = ["ollama", "llama-server"]
+texto = "Hace funcionar modelos de inteligencia artificial en tu Mac. Se corta lo que esté respondiendo."

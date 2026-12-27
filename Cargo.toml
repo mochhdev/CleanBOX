@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+members = ["crates/nucleo", "app/src-tauri"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+
+# En pruebas, el buscador de virus sin optimizar tardaría minutos.
+[profile.dev.package."*"]
+opt-level = 1
+debug = false

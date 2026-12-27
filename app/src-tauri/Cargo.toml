@@ -1,0 +1,17 @@
+[package]
+name = "cleanbox"
+version = "1.0.0"
+edition = "2021"
+
+[features]
+# Pulsa los botones sola con un usuario falso. Nunca en la copia que se entrega.
+prueba = []
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+nucleo = { path = "../../crates/nucleo" }
+serde = { version = "1", features = ["derive"] }
+tauri = "2"
+rfd = "0.18"

@@ -1,0 +1,22 @@
+//! Núcleo de CleanBOX: medir, proteger, borrar y recordar. Sin pantallas.
+pub mod apps;
+pub mod archivos;
+pub mod catalogo;
+pub mod copias;
+pub mod datos;
+#[cfg(target_os = "macos")]
+pub mod mac;
+pub mod desinstalar;
+pub mod devolver;
+pub mod duplicados;
+pub mod espacio;
+pub mod huerfanos;
+pub mod limpiar;
+pub mod mapa;
+pub mod medir;
+pub mod papelera;
+pub mod permisos;
+pub mod procesos;
+pub mod proteger;
+pub mod proyectos;
+pub mod virus;

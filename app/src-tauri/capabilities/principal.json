@@ -1,0 +1,6 @@
+{
+  "identifier": "principal",
+  "description": "Lo mínimo: mover la ventana. Las pantallas no tienen acceso directo a archivos.",
+  "windows": ["main"],
+  "permissions": ["core:window:allow-start-dragging"]
+}
