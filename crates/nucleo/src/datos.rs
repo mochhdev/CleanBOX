@@ -24,6 +24,8 @@ pub struct Preferencias {
     pub version: Option<String>,
     /// Los permisos que había la última vez, para saber cuáles se pierden al actualizar.
     pub dados: Vec<String>,
+    /// No mirar al abrir si hay una versión nueva.
+    pub sin_buscar_version: bool,
 }
 
 impl Preferencias {

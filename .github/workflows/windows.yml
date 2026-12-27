@@ -34,6 +34,7 @@ jobs:
       - run: ./construir.sh pantallas
         shell: bash
       - run: cargo build -p cleanbox --features prueba,tauri/custom-protocol
+      - run: cargo test -p cleanbox
       - run: ./pruebas/recorrido_win.ps1
         shell: pwsh
       - if: always()

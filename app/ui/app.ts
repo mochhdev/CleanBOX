@@ -16,7 +16,7 @@ interface Revision { reglas: number; fecha: number; mirados: number; sin_leer: n
 interface Defensa { activo: boolean | null; tiempo_real: boolean | null; nombre: string | null; ultima: number | null; actualizado: number | null }
 interface Limpieza { tipo: Tipo; momento: number; modo: Modo; terminada: boolean; hechos: Hecho[]; libre_antes: number; libre_despues: number }
 type Recuerdo = "siempre" | "sesion";
-interface Preferencias { excluidas: string[]; protegidas: string[]; aspecto: Aspecto; modo: Modo; permisos: Recuerdo | null }
+interface Preferencias { excluidas: string[]; protegidas: string[]; aspecto: Aspecto; modo: Modo; permisos: Recuerdo | null; sin_buscar_version: boolean }
 type Acceso = "permitido" | "denegado" | "sin_pedir" | "desconocido";
 interface Permisos { total: Acceso; carpetas: { id: string; nombre: string; estado: Acceso }[] }
 interface Protegido { preferencias: Preferencias; nombre: string; cubre: string[] }
@@ -90,7 +90,7 @@ const marcadas = new Set<string>();
 /** Lo que has marcado o desmarcado a mano, para respetarlo al volver a analizar. */
 const elegido = new Map<string, boolean>();
 let modo: Modo = "papelera";
-let prefs: Preferencias = { excluidas: [], protegidas: [], aspecto: "automatico", modo: "papelera", permisos: null };
+let prefs: Preferencias = { excluidas: [], protegidas: [], aspecto: "automatico", modo: "papelera", permisos: null, sin_buscar_version: false };
 let historial: Limpieza[] = [];
 let nombres: Record<string, string> = {};
 
@@ -214,6 +214,7 @@ async function devolver(momento: number, cual: number | null): Promise<void> {
 }
 
 function pintarAjustes(): void {
+  $<HTMLInputElement>("n-avisar").checked = !prefs.sin_buscar_version;
   $("historial").replaceChildren(...(historial.length ? historial.map((h) => {
     const cuando = new Date(h.momento * 1000).toLocaleString("es-ES", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
     const g = nodo("div", "grupo");
@@ -287,6 +288,51 @@ async function verNovedades(version: string): Promise<void> {
     if (carpetas.length) pintarPermisos(await invoke<Permisos>("pedir_permisos", { ids: carpetas }));
     if (disco) await invoke("abrir_ajustes", { panel: "disco" });
   });
+}
+
+interface VersionNueva { version: string; novedades: string[] }
+
+/** Mira en GitHub si hay una versión nueva. Al abrir la app, si no hay conexión no molesta. */
+async function buscarVersion(alAbrir: boolean): Promise<void> {
+  const b = $<HTMLButtonElement>("n-buscar");
+  if (b.disabled) return;
+  b.disabled = true;
+  b.textContent = "Buscando…";
+  try {
+    const v = await invoke<VersionNueva | null>("buscar_version");
+    $("n-estado").textContent = v ? `Hay una versión nueva: la ${v.version}.` : "Tienes la última versión.";
+    if (!v) return;
+    // El aviso de «se ha actualizado» u otro que esté abierto va antes.
+    if (dialogo.open && alAbrir) dialogo.addEventListener("close", () => setTimeout(() => { if (!dialogo.open) ofrecerVersion(v); }), { once: true });
+    else ofrecerVersion(v);
+  } catch (e) {
+    if (!alAbrir) $("n-estado").textContent = String(e);
+  } finally {
+    b.disabled = false;
+    b.textContent = "Buscar versión nueva";
+  }
+}
+
+function ofrecerVersion(v: VersionNueva): void {
+  abrir(`CleanBOX ${v.version} está disponible`, `Tienes la ${$("version").textContent}. Se descarga de GitHub, se instala y CleanBOX se vuelve a abrir. Tus ajustes y el historial se conservan.`,
+    v.novedades.map((n) => dato(n, "")), "", "Actualizar", "Ahora no");
+  $("d-si").onclick = () => void actualizarApp();
+}
+
+async function actualizarApp(): Promise<void> {
+  if (limpiando) return;
+  limpiando = true;
+  $("d-no").hidden = true;
+  $<HTMLButtonElement>("d-si").disabled = true;
+  $("d-nota").textContent = "Descargando y comprobando la versión nueva. CleanBOX se cerrará sola.";
+  try {
+    await invoke("actualizar_app");
+  } catch (e) {
+    limpiando = false;
+    $<HTMLButtonElement>("d-si").disabled = false;
+    abrir("No se ha podido actualizar", String(e), [], "Sigues con la versión que tenías.", "Abrir la página", "Cerrar");
+    $("d-si").onclick = () => void intentar(async () => { await invoke("abrir_descargas"); dialogo.close(); });
+  }
 }
 
 /** Explica los avisos de macOS antes de que salgan y deja elegir si se recuerdan. */
@@ -1550,6 +1596,11 @@ for (const b of document.querySelectorAll<HTMLElement>("[data-proteger]")) b.onc
   const p = await invoke<Protegido | null>("proteger", { unaApp: b.dataset.proteger === "app" });
   if (p) contarProteccion(p);
 });
+$("n-buscar").onclick = () => void buscarVersion(false);
+$<HTMLInputElement>("n-avisar").onchange = (e) => void intentar(async () => {
+  prefs = await invoke<Preferencias>("avisar_version", { valor: (e.target as HTMLInputElement).checked });
+  pintarAjustes();
+});
 $("vaciar").onclick = () => {
   abrir("¿Vaciar el historial?", "Se borra la lista de limpiezas. Tus archivos no cambian.", [], "", "Vaciar historial", "Cancelar");
   $("d-si").onclick = () => void intentar(async () => {
@@ -1591,6 +1642,7 @@ await intentar(async () => {
   await leerEspacio();
   await invoke("marca", { texto: "ventana lista" });
   await verNovedades(i.version);
+  if (!prefs.sin_buscar_version) void buscarVersion(true);
   if (!i.medir) return;
   ver("caches");
   await analizar();

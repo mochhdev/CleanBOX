@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod secciones;
+mod version;
 
 use nucleo::catalogo::{self, Ficha, Grupo};
 use nucleo::datos::{Aspecto, Datos, Limpieza, Preferencias, Tipo};
@@ -525,6 +526,7 @@ fn main() {
         .manage(Analisis::default())
         .manage(secciones::Vistos::default())
         .invoke_handler(tauri::generate_handler![
+            version::buscar_version, version::actualizar_app, version::abrir_descargas, version::avisar_version,
             inicio, espacio_libre, otros_discos, analizar, preparar, limpiar_caches, excluir, aspecto, modo_inicial, vaciar_historial,
             proteger, desproteger, borrar_cleanbox, marca,
             secciones::buscar_archivos, secciones::quitar_archivos, secciones::listar_apps, secciones::medir_apps, secciones::preparar_app,
@@ -582,7 +584,8 @@ fn main() {
                 let guion = include_str!("../../../pruebas/recorrido.js");
                 #[cfg(windows)]
                 let guion = include_str!("../../../pruebas/recorrido_win.js");
-                _vista.eval(guion).expect("no se pudo lanzar la prueba");
+                let otro = std::env::var_os("CLEANBOX_GUION").and_then(|r| std::fs::read_to_string(r).ok());
+                _vista.eval(otro.as_deref().unwrap_or(guion)).expect("no se pudo lanzar la prueba");
             }
         })
         .build(tauri::generate_context!())

@@ -14,6 +14,9 @@
     await espera(() => q("#dialogo").open, "aviso de versión nueva"); await di(dialogo());
     await ok(/actualizado/.test(dialogo()) && /Música/.test(q("#d-lista").innerText) && /siguen igual/.test(dialogo()), "al actualizar dice qué permisos faltan");
     q("#d-no").click();
+    // Hay una versión nueva, pero su descarga está cambiada: no se puede instalar.
+    await espera(() => /9\.9\.9 está disponible/.test(dialogo()), "versión nueva"); await di(dialogo()); q("#d-si").click();
+    await espera(() => /No se ha podido actualizar/.test(dialogo()), "rechazo"); await di(dialogo()); await ok(/firma/.test(dialogo()), "no instala una versión sin la firma de CleanBOX"); q("#d-no").click();
     await espera(() => q(".cache"), "primera caché"); await listo();
     await di(q("#lista").innerText.replace(/\n+/g, " | "));
     const invoca = window.__TAURI__.core.invoke;

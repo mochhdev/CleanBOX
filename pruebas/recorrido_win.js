@@ -18,6 +18,8 @@
   const niega = (orden, datos, que) => invoca(orden, datos).then(() => { throw new Error(que); }, (e) => di(`bien: ${e}`));
   try {
     await espera(() => q("#dialogo").open, "aviso de versión nueva"); await di(dialogo()); await ok(!/macOS|permiso/i.test(dialogo()), "el aviso de versión no habla de permisos"); await cierra();
+    await espera(() => /9\.9\.9 está disponible/.test(dialogo()), "versión nueva"); await di(dialogo()); await captura("version"); q("#d-si").click();
+    await espera(() => /No se ha podido actualizar/.test(dialogo()), "rechazo"); await di(dialogo()); await ok(/firma/.test(dialogo()), "no instala una versión sin la firma de CleanBOX"); await cierra();
     if (!q("#lista .cache")) q("#analizar").click(); await espera(() => q("#lista .cache"), "primera caché"); await listo(); await di(texto("#lista"));
     const visibles = [...q("#menu").children].filter((b) => b.offsetParent).map((b) => b.dataset.id).join();
     await ok(visibles === "resumen,limpiar,archivos,apps,virus,fondo", `el menú no lleva Time Machine (${visibles})`);

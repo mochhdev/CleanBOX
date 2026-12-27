@@ -905,6 +905,11 @@ fn abrir(args: &[&str]) -> Res<()> {
     if e.success() { Ok(()) } else { Err("macOS no ha podido abrirlo.".into()) }
 }
 
+#[cfg(not(windows))]
+pub fn abrir_web(url: &str) -> Res<()> {
+    abrir(&[url])
+}
+
 /// Dónde está una app de la lista o, en Mac, algo que ha salido en Virus.
 #[cfg(not(windows))]
 fn de_apps(vistos: &Vistos, id: &str) -> Res<Option<PathBuf>> {

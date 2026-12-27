@@ -11,7 +11,7 @@ use windows_sys::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APA
 use windows_sys::Win32::System::Threading::{OpenProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE};
 use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
 
-const SIN_CONSOLA: u32 = 0x0800_0000;
+pub const SIN_CONSOLA: u32 = 0x0800_0000;
 
 // ---------- Apps
 
@@ -345,7 +345,7 @@ fn abrir(que: &OsStr) -> Res<()> {
     if r as isize > 32 { Ok(()) } else { Err("Windows no ha podido abrirlo.".into()) }
 }
 
-fn windows() -> PathBuf {
+pub fn windows() -> PathBuf {
     del_entorno("SystemRoot", r"C:\Windows")
 }
 
@@ -379,6 +379,10 @@ pub async fn abrir_ajustes(panel: Panel) -> Res<()> {
 #[tauri::command]
 pub async fn abrir_papelera() -> Res<()> {
     aparte(|| abrir(OsStr::new("shell:RecycleBinFolder"))).await
+}
+
+pub fn abrir_web(url: &str) -> Res<()> {
+    abrir(OsStr::new(url))
 }
 
 // ---------- Quitar CleanBOX

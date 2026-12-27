@@ -31,7 +31,7 @@ cat > "$A/Contents/Info.plist" <<'P'
 <key>CFBundleIdentifier</key><string>app.cleanbox.escritorio</string>
 <key>CFBundleIconFile</key><string>icon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.0.0</string>
+<key>CFBundleShortVersionString</key><string>VERSION</string>
 <key>CFBundleVersion</key><string>1</string>
 <key>CFBundleDevelopmentRegion</key><string>es</string>
 <key>NSDownloadsFolderUsageDescription</key><string>Para medir lo que ocupa y buscar qué limpiar. Nada sale de tu Mac.</string>
@@ -43,6 +43,8 @@ cat > "$A/Contents/Info.plist" <<'P'
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 P
+# La versión se escribe solo en app/src-tauri/Cargo.toml y tauri.conf.json.
+sed -i '' "s/VERSION/$(sed -n 's/^version = "\(.*\)"/\1/p' app/src-tauri/Cargo.toml)/" "$A/Contents/Info.plist"
 if [ "${1:-}" = anonima ]; then
   codesign --force --sign - "$A"
 else

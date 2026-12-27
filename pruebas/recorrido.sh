@@ -56,7 +56,10 @@ printf 'cleanbox-muestra-inofensiva' > "$H/Downloads/factura.pdf"; cp "$H/Applic
 ficha com.inventada.arranque "<string>$H/Applications/Mala.app/Contents/MacOS/Mala</string>"; ficha com.inventada.raro "<string>$H/.escondido/agente</string>"; ficha com.inventada.normal "<string>/bin/ls</string>"
 trap 'kill -9 $falsa $mala 2>/dev/null; chmod -R u+w "$H"; rm -rf "$H"' EXIT
 mkdir "$H/.Trash/carpeta vieja"; echo x > "$H/.Trash/carpeta vieja/dato"; echo x > "$H/.Trash/se queda"
-CLEANBOX_CASA="$H" CLEANBOX_MEDIR=1 "$A/Contents/MacOS/CleanBOX" 2> "$H/log" & a=$!
+# Una versión nueva cuya descarga no es la que se firmó.
+mkdir "$H/version"; echo cambiada > "$H/version/CleanBOX_9.9.9_aarch64.dmg"
+node -e 'console.log(JSON.stringify({mac:{version:"9.9.9",etiqueta:"v9.9.9",firma:require("fs").readFileSync("pruebas/firma_mac.txt","utf8"),novedades:["Una mejora inventada"]}}))' > "$H/version/versiones.json"
+CLEANBOX_VERSIONES="$H/version" CLEANBOX_CASA="$H" CLEANBOX_MEDIR=1 "$A/Contents/MacOS/CleanBOX" 2> "$H/log" & a=$!
 for _ in $(seq 250); do grep -qE 'FIN correcto|FALLO|panicked' "$H/log" && break; sleep 0.2; done
 for _ in $(seq 40); do [ -e "$A" ] || break; sleep 0.2; done
 kill "$a" 2>/dev/null && echo "NO SE CERRÓ SOLA"; wait "$a" 2>/dev/null
