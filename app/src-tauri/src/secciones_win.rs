@@ -239,7 +239,7 @@ pub async fn desinstalar_app(app: AppHandle, id: String, entiendo: bool, canal: 
         sin_confirmar(Modo::Definitivo, entiendo)?;
         let casa = casa(&app)?;
         let a = conocida(&app, &id)?;
-        let libre = || libre(&casa);
+        let libre = || crate::libre(&casa);
         let (antes, bytes) = (libre()?, a.medida());
         // Mientras se espera se puede seguir usando CleanBOX: solo se comprueba que no esté borrando.
         drop(turno()?);
