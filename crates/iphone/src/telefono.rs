@@ -17,7 +17,12 @@ const PIEZA: &str = "/Library/Developer/DeveloperDiskImages/iOS_DDI/Restore";
 pub static PIEZA_PROPIA: OnceLock<PathBuf> = OnceLock::new();
 
 fn pieza() -> Option<PathBuf> {
-    [Some(PathBuf::from(PIEZA)), PIEZA_PROPIA.get().cloned()].into_iter().flatten().find(|r| ddi::cache_complete(r, &ddi::FILES))
+    // Xcode pone a los archivos otros nombres, que cambian con cada versión: los dice su BuildManifest.
+    let xcode = PathBuf::from(PIEZA);
+    if ddi::cache_complete(&xcode, &["BuildManifest.plist"]) {
+        return Some(xcode);
+    }
+    PIEZA_PROPIA.get().filter(|r| ddi::cache_complete(r, &ddi::FILES)).cloned()
 }
 
 /// La descarga de donde la toman las herramientas libres para iPhone. Es de Apple y el iPhone comprueba su firma: si alguien la cambia, no la acepta.
