@@ -54,12 +54,17 @@
     q("[data-iuso=todas]").click(); q("[data-iorden=nombre]").click(); await ok(/^Banco/.test(q("#j-lista").innerText.trim()) && !fila("#j-lista", "Fotos y"), "iPhone: se ordena por nombre");
     // Limpieza del iPhone inventado: nada marcado, se confirma junto y se puede parar.
     const pesta = (t) => [...document.querySelectorAll(".pestanas button")].find((b) => b.offsetParent && b.textContent === t).click();
-    pesta("Limpiar"); q("#k-medir").click(); await espera(() => fila("#k-lista", "Telegram"), "iPhone medido");
+    pesta("Limpiar"); await espera(() => fila("#k-lista", "Telegram"), "apps que se saben vaciar"); await ok(/Sin medir/.test(fila("#k-lista", "Telegram").innerText) && /Medir todas/.test(q("#k-medir").textContent), "iPhone: enseña qué apps se vacían sin tener que medir");
+    fila("#k-lista", "Telegram").querySelector("input").click(); await ok(/Medir la marcada/.test(q("#k-medir").textContent), "iPhone: se miden solo las marcadas");
+    q("#k-medir").click(); await ok(/No toques el iPhone/.test(dialogo()) && !q("#d-rueda").hidden, "iPhone: aviso con rueda mientras trabaja"); await espera(() => !q("#dialogo").open, "iPhone medido");
+    await ok(!/Sin medir/.test(fila("#k-lista", "Telegram").innerText) && /Sin medir/.test(fila("#k-lista", "Vídeos cortos").innerText), "iPhone: la no marcada sigue sin medir"); fila("#k-lista", "Telegram").querySelector("input").click();
+    pesta("Resumen"); fila("#i-lista", "Vídeos cortos").querySelector("button").click(); await ok(!q("#v-ilimpiar").hidden && fila("#k-lista", "Vídeos cortos").querySelector("input").checked, "iPhone: de Resumen a vaciar esa caché"); fila("#k-lista", "Vídeos cortos").querySelector("input").click();
+    pesta("Resumen"); q("#i-atajos").querySelectorAll("button")[1].click(); await ok(!q("#v-iapps").hidden, "iPhone: de Resumen a quitar apps"); pesta("Limpiar");
     await ok(!q("#k-lista input:checked") && !q("#j-lista input:checked") && q("#v-ilimpiar [data-irevisar]").disabled, "iPhone: nada sale marcado");
     fila("#k-lista", "Telegram").querySelector("input").click(); pesta("Apps"); q("[data-iorden=bytes]").click();
     for (const n of ["Vídeos cortos", "Juego viejo", "Linterna"]) fila("#j-lista", n).querySelector("input").click();
-    await ok(fila("#j-lista", "Vídeos cortos").querySelector("[aria-pressed=true]").textContent === "Conservar datos", "iPhone: al marcar una app se conservan sus datos");
-    fila("#j-lista", "Juego viejo").querySelectorAll(".opciones button")[1].click(); q("#v-iapps [data-irevisar]").click(); await di(dialogo());
+    await ok(fila("#j-lista", "Vídeos cortos").querySelector("[aria-pressed=true]").textContent === "Quitar y guardar datos", "iPhone: al marcar una app se conservan sus datos");
+    fila("#j-lista", "Juego viejo").querySelectorAll(".opciones button")[1].click(); await ok(/Para siempre/.test(fila("#j-lista", "Juego viejo").innerText) && fila("#j-lista", "Juego viejo").classList.contains("siempre"), "iPhone: eliminar avisa de que es para siempre"); q("#v-iapps [data-irevisar]").click(); await di(dialogo());
     await ok(/4 cosas/.test(dialogo()) && /no hay Papelera/.test(dialogo()) && !q("#d-casilla").hidden, "iPhone: confirma cachés y apps juntas");
     q("#d-si").click(); await ok(/Marca la casilla/.test(q("#d-nota").textContent), "iPhone: perder datos pide marcar la casilla");
     q("#d-ok").click(); q("#d-si").click(); await espera(() => /eliminados del iPhone/.test(dialogo()), "iPhone limpiado"); await di(dialogo());

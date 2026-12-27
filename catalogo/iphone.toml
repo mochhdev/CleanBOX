@@ -1,16 +1,46 @@
-# Una ficha por app del iPhone que sabe vaciar su propia caché.
-# pasos: botones para llegar. ve: texto que debe verse antes de tocar. llega: texto que confirma que se ha llegado.
-# borra y confirma: el botón exacto y todo lo que debe verse. Si algo no coincide, no se toca.
+# Una ficha por app del iPhone que sabe vaciar su propia caché. Añadir una app es añadir una ficha.
+# enlace: abre la app ya en esa pantalla. pasos: botones para llegar desde ahí.
+#   ve: texto que debe verse antes de tocar. llega: texto que confirma que se ha llegado. abajo: el botón está al final de la lista.
+# medida: el texto que va justo antes de la cifra. Sin él, la primera cifra suelta de la pantalla.
+# borra y confirma: el botón y todo lo que debe verse. Si algo no coincide, no se toca. cancela: el botón para salir de la pregunta.
+#   como: "exacto", "concifra" (lleva un tamaño detrás) o "empieza" (sigue con una explicación).
+#   donde: punto dentro del botón, en negativo desde la derecha o desde abajo. Hace falta si la app junta toda la fila en un botón.
+# Se prueba sin borrar con: cargo run -p iphone --example medir ensayo ID
 
 [[app]]
 id = "telegram"
 nombre = "Telegram"
 app = "ph.telegra.Telegraph"
 explica = "Fotos, vídeos y archivos descargados. Siguen en Telegram y se vuelven a bajar al abrirlos. Tus chats no se tocan."
+enlace = "tg://settings/data/storage"
+llega = "Uso de almacenamiento"
+borra = { boton = "Borrar toda la caché", como = "concifra", ve = ["Uso de almacenamiento"] }
+confirma = { boton = "Borrar toda la caché", como = "concifra", ve = ["Borrar caché", "La multimedia y archivos permanecerán en la nube y pueden ser descargados de nuevo si los necesitas."] }
+
+[[app]]
+id = "tiktok"
+nombre = "TikTok"
+app = "com.zhiliaoapp.musically"
+explica = "Vídeos y archivos temporales. Tus descargas y borradores no se tocan."
+enlace = "snssdk1233://setting"
+llega = "Ajustes y privacidad"
+pasos = [{ boton = "Liberar espacio", ve = "Ajustes y privacidad", llega = "Datos de TikTok", abajo = true }]
+medida = "Caché: "
+borra = { boton = "Caché:", como = "empieza", donde = [-75.0, 48.0], ve = ["Liberar espacio"] }
+confirma = { boton = "Borrar", ve = ["¿Vaciar caché?"] }
+
+[[app]]
+id = "spotify"
+nombre = "Spotify"
+app = "com.spotify.client"
+explica = "Música que guarda de paso. Tus descargas, listas y cuenta no se tocan."
+llega = "Tu biblioteca"
 pasos = [
-  { boton = "Ajustes", ve = "Contactos", llega = "Código QR" },
-  { boton = "Datos y almacenamiento", ve = "Código QR", llega = "Uso de almacenamiento" },
-  { boton = "Uso de almacenamiento", ve = "Datos y almacenamiento", llega = "Uso de almacenamiento" },
+  { boton = "Tu perfil y configuración", ve = "Tu biblioteca", llega = "Configuración y privacidad" },
+  { boton = "Configuración y privacidad", ve = "Configuración y privacidad", llega = "Buscar opciones de configuración" },
+  { boton = "Ahorro de datos y reproducción sin conexión", como = "empieza", ve = "Configuración", llega = "Ahorro de datos y reproducción sin conexión", abajo = true },
 ]
-borra = { boton = "Borrar toda la caché", ve = ["Uso de almacenamiento"] }
-confirma = { boton = "Borrar toda la caché", ve = ["Borrar caché", "La multimedia y archivos permanecerán en la nube y pueden ser descargados de nuevo si los necesitas."] }
+medida = "Caché de Spotify, "
+borra = { boton = "Borrar caché", como = "empieza", donde = [-55.0, 74.0], ve = ["Ahorro de datos y reproducción sin conexión"] }
+confirma = { boton = "Borrar de todas formas", ve = ["¿Prefieres establecer un límite de caché?"] }
+cancela = "Cerrar"

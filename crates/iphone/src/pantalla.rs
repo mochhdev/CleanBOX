@@ -35,15 +35,20 @@ pub struct Paso {
     pub debe_haber: Vec<String>,
     pub boton: String,
     pub como: Como,
+    /// Dónde tocar dentro del botón, si no es en el centro: puntos desde la izquierda y desde arriba. En negativo, desde la derecha o desde abajo.
+    pub donde: Option<(f64, f64)>,
 }
 
 /// Cómo se reconoce el texto del botón.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Como {
     #[default]
     Exacto,
     /// Lleva detrás una cifra que cambia ("Borrar toda la caché 442,6 MB").
     ConCifra,
+    /// El texto sigue con una explicación ("Caché: 674.9 MB. Borra la memoria caché…").
+    Empieza,
     /// Es la fila de una app en Almacenamiento: "TikTok, Último uso: hoy, 5,39 GB".
     Fila,
 }
@@ -146,6 +151,7 @@ impl Pantalla {
             match paso.como {
                 Como::Exacto => t == nombre,
                 Como::ConCifra => t == nombre || t.strip_prefix(&nombre).is_some_and(|r| r.starts_with([' ', ',']) && cifra(r.trim_start_matches(','))),
+                Como::Empieza => t.starts_with(&nombre),
                 Como::Fila => crate::almacen::fila(&t).is_some_and(|a| a.nombre == nombre),
             }
         };
@@ -162,10 +168,15 @@ impl Pantalla {
             return Err(Parada::Apagado(b()));
         }
         let (x, y, w, h) = e.marco.filter(|m| m.2 > 0.0 && m.3 > 0.0).ok_or_else(|| Parada::Fuera(b()))?;
-        if x < 0.0 || y < 0.0 || x + w > self.ancho || y + h > self.alto {
+        // Un punto de margen: el iPhone da posiciones como -0,00000003.
+        if x < -1.0 || y < -1.0 || x + w > self.ancho + 1.0 || y + h > self.alto + 1.0 {
             return Err(Parada::Fuera(b()));
         }
-        let (px, py) = (x + w / 2.0, y + h / 2.0);
+        let desde = |v: f64, inicio: f64, largo: f64| if v < 0.0 { inicio + largo + v } else { inicio + v };
+        let (px, py) = paso.donde.map_or((x + w / 2.0, y + h / 2.0), |(dx, dy)| (desde(dx, x, w), desde(dy, y, h)));
+        if px < x || px > x + w || py < y || py > y + h {
+            return Err(Parada::Fuera(b()));
+        }
         let tapa = self.elementos.iter().enumerate().skip(cual + 1).any(|(i, o)| {
             !self.dentro_de(i, cual) && o.marco.is_some_and(|(x, y, w, h)| px >= x && px <= x + w && py >= y && py <= y + h)
         });
@@ -195,7 +206,7 @@ mod pruebas {
         }
     }
     fn paso(boton: &str) -> Paso {
-        Paso { app: "com.apple.Preferences".into(), debe_haber: vec!["Telegram".into()], boton: boton.into(), como: Como::Exacto }
+        Paso { app: "com.apple.Preferences".into(), debe_haber: vec!["Telegram".into()], boton: boton.into(), como: Como::Exacto, donde: None }
     }
 
     #[test]

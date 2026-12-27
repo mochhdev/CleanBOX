@@ -28,7 +28,7 @@ async fn main() {
         (t.ver().await.map(|p| p.app).unwrap_or_default(), a.get(1).cloned(), a[2.min(a.len())..].to_vec())
     };
     if let Some(boton) = boton {
-        println!("toco: {:?}", t.tocar(&Paso { app, boton, debe_haber: textos, como: Como::ConCifra }).await);
+        println!("toco: {:?}", t.tocar(&Paso { app, boton, debe_haber: textos, como: Como::ConCifra, donde: None }).await);
         tokio::time::sleep(Duration::from_millis(1300)).await;
         ensena(&mut t).await;
     }

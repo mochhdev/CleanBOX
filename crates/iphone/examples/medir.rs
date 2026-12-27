@@ -6,7 +6,7 @@ async fn main() {
     if let Some(id) = std::env::args().nth(2) {
         println!("ensayo {:?}", iphone::limpieza::ensayar(&mut t, &id).await);
     } else {
-        println!("{:?}", iphone::limpieza::medir(&mut t, &false.into(), |n| println!("midiendo {n}")).await);
+        println!("{:?}", iphone::limpieza::medir(&mut t, &["telegram", "tiktok", "spotify"].map(String::from), &false.into(), |n| println!("midiendo {n}")).await);
     }
     let _ = t.inicio().await;
     t.cerrar().await;

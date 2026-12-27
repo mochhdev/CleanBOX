@@ -1,10 +1,11 @@
 //! Lo que borra en el iPhone: apps enteras y cachés. Cada toque pasa por `Telefono::tocar`.
 use crate::almacen::{self, Almacen};
 use crate::pantalla::{limpio, Como, Pantalla, Parada, Paso};
-use crate::telefono::{pausa, Telefono, AJUSTES};
+use crate::telefono::{explica, instaladas, pausa, Telefono, AJUSTES};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Instant;
 
 const INICIO: &str = "com.apple.springboard";
 
@@ -14,22 +15,60 @@ pub struct Ficha {
     pub nombre: String,
     pub app: String,
     pub explica: String,
+    enlace: Option<String>,
+    llega: String,
+    #[serde(default)]
     pasos: Vec<Camino>,
+    medida: Option<String>,
     borra: Boton,
     confirma: Boton,
+    #[serde(default = "cancelar_normal")]
+    cancela: String,
+}
+
+fn cancelar_normal() -> String {
+    "Cancelar".into()
 }
 
 #[derive(Debug, Clone, Deserialize)]
 struct Camino {
     boton: String,
+    #[serde(default)]
+    como: Como,
     ve: String,
     llega: String,
+    #[serde(default)]
+    abajo: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 struct Boton {
     boton: String,
+    #[serde(default)]
+    como: Como,
+    donde: Option<(f64, f64)>,
     ve: Vec<String>,
+}
+
+impl Ficha {
+    fn paso(&self, b: &Boton) -> Paso {
+        Paso { app: self.app.clone(), debe_haber: b.ve.clone(), boton: b.boton.clone(), como: b.como, donde: b.donde }
+    }
+
+    /// Lo que ocupa su caché, si la pantalla ya lo dice.
+    fn ocupa(&self, p: &Pantalla) -> Option<u64> {
+        match &self.medida {
+            Some(m) => p.elementos.iter().find_map(|e| {
+                let t = limpio(&e.texto);
+                cifra(&t[t.find(m.as_str())? + m.len()..])
+            }),
+            // La primera cifra suelta es el total.
+            None => p.elementos.iter().filter(|e| !e.boton).find_map(|e| {
+                let t = limpio(&e.texto);
+                cifra(&t).filter(|_| t.split(' ').count() <= 2)
+            }),
+        }
+    }
 }
 
 pub fn fichas() -> Vec<Ficha> {
@@ -75,14 +114,15 @@ pub enum Aviso {
     Hecho(Tarea, Result<u64, String>),
 }
 
-/// "445.3 MB" o "445,3 MB": cada app usa su separador, siempre para los decimales.
+/// La cifra con la que empieza un texto: "445.3 MB", "1,48 GB, Libre…" o "674.9MB. Borra…". Cada app usa su separador, siempre para los decimales.
 fn cifra(t: &str) -> Option<u64> {
-    almacen::bytes(&limpio(t).replace('.', ","))
-}
-
-/// La primera cifra suelta de la pantalla es el total.
-fn total(p: &Pantalla) -> Option<u64> {
-    p.elementos.iter().filter(|e| !e.boton).find_map(|e| cifra(&e.texto))
+    let t = t.trim_start();
+    let fin = t.find(|c: char| !c.is_ascii_digit() && c != ',' && c != '.')?;
+    let unidad: String = t[fin..].trim_start().chars().take_while(|c| c.is_ascii_alphabetic()).collect();
+    if unidad == "B" {
+        return t[..fin].parse().ok();
+    }
+    almacen::bytes(&format!("{} {unidad}", t[..fin].replace('.', ",")))
 }
 
 /// De la ficha de una app: "Tamaño de la app, 5, 1 MB".
@@ -97,8 +137,8 @@ fn preguntas(accion: Accion, nombre: &str) -> (Paso, Paso) {
     } else {
         ("Eliminar app", INICIO, "Eliminar", vec![format!("¿Quieres eliminar {nombre}?"), "Al eliminar esta app, también se eliminarán sus datos.".into()])
     };
-    let ficha = Paso { app: AJUSTES.into(), debe_haber: vec![almacen::TITULO.into(), nombre.into()], boton: boton.into(), como: Como::Exacto };
-    (ficha, Paso { app: app.into(), debe_haber: ve, boton: si.into(), como: Como::Exacto })
+    let ficha = Paso { app: AJUSTES.into(), debe_haber: vec![almacen::TITULO.into(), nombre.into()], boton: boton.into(), como: Como::Exacto, donde: None };
+    (ficha, Paso { app: app.into(), debe_haber: ve, boton: si.into(), como: Como::Exacto, donde: None })
 }
 
 const PARADO: &str = "Parado antes de tocarla.";
@@ -108,29 +148,34 @@ fn parado(parar: &AtomicBool) -> Result<(), Parada> {
 }
 
 /// Toca una sola vez. Repite solo cuando no ha llegado a tocar: la pantalla puede estar cambiando.
-async fn una_vez(t: &mut Telefono, paso: &Paso) -> Result<(), Parada> {
+/// Con `baja`, busca el botón más abajo si no se ve.
+async fn una_vez(t: &mut Telefono, paso: &Paso, baja: bool) -> Result<(), Parada> {
     let mut r = Ok(());
-    for _ in 0..8 {
+    for n in 0..12 {
         r = t.tocar(paso).await;
         match r {
             Ok(()) | Err(Parada::Conexion(_) | Parada::Repetido(_) | Parada::Apagado(_)) => return r,
-            Err(_) => pausa(400).await,
+            Err(Parada::NoEsta(_) | Parada::Fuera(_) | Parada::Tapado(_)) if baja && n > 0 => {
+                t.mover(0.3).await?;
+                pausa(200).await;
+            }
+            Err(_) => pausa(300).await,
         }
     }
     r
 }
 
 /// Si el iPhone pregunta otra cosa, se cancela y no se toca nada más.
-async fn cancelar(t: &mut Telefono) {
+async fn cancelar(t: &mut Telefono, boton: &str) {
     let Ok(p) = t.ver().await else { return };
-    let _ = t.tocar(&Paso { app: p.app, debe_haber: vec![], boton: "Cancelar".into(), como: Como::Exacto }).await;
+    let _ = t.tocar(&Paso { app: p.app, debe_haber: vec![], boton: boton.into(), como: Como::Exacto, donde: None }).await;
 }
 
 /// Toca el botón, espera la pregunta conocida y la acepta.
-async fn preguntar(t: &mut Telefono, boton: &Paso, si: &Paso, parar: &AtomicBool) -> Result<(), Parada> {
+async fn preguntar(t: &mut Telefono, boton: &Paso, si: &Paso, no: &str, baja: bool, parar: &AtomicBool) -> Result<(), Parada> {
     parado(parar)?;
-    una_vez(t, boton).await?;
-    pausa(500).await;
+    una_vez(t, boton, baja).await?;
+    pausa(300).await;
     // Se espera a la pregunta sin tocar nada.
     let mut r = Err(Parada::NoEsta(si.boton.clone()));
     for _ in 0..10 {
@@ -141,14 +186,14 @@ async fn preguntar(t: &mut Telefono, boton: &Paso, si: &Paso, parar: &AtomicBool
         pausa(400).await;
     }
     let r = match r.and_then(|_| parado(parar)) {
-        Ok(()) => una_vez(t, si).await,
+        Ok(()) => una_vez(t, si, false).await,
         e => e,
     };
     match r {
         Ok(()) => Ok(()),
         Err(e @ Parada::Conexion(_)) => Err(e),
         Err(e) => {
-            cancelar(t).await;
+            cancelar(t, no).await;
             Err(if e == Parada::Pedida { e } else { Parada::OtraPregunta })
         }
     }
@@ -177,7 +222,7 @@ async fn quitar_app(t: &mut Telefono, tarea: &Tarea, seguir: bool, parar: &Atomi
     let app = de_ficha(&p, "Tamaño de la app").unwrap_or(0);
     let datos = de_ficha(&p, "Documentos y datos").unwrap_or(0);
     let antes = t.instaladas().await.map_err(Parada::Conexion)?;
-    preguntar(t, &boton, &si, parar).await?;
+    preguntar(t, &boton, &si, "Cancelar", false, parar).await?;
     // Lo confirma la lista de apps del iPhone, no la pantalla.
     for _ in 0..25 {
         pausa(800).await;
@@ -191,40 +236,62 @@ async fn quitar_app(t: &mut Telefono, tarea: &Tarea, seguir: bool, parar: &Atomi
 
 /// Entra en la app hasta donde dice lo que ocupa su caché. `None` si no aparece ninguna cifra.
 async fn llegar(t: &mut Telefono, f: &Ficha, parar: &AtomicBool) -> Result<Option<u64>, Parada> {
-    t.de_cero(&f.app).await.map_err(Parada::Conexion)?;
+    t.de_cero(&f.app, f.enlace.as_deref()).await.map_err(Parada::Conexion)?;
+    // Telegram tarda más de 12 s en ponerse delante; las demás, uno o dos.
+    let desde = Instant::now();
+    let mut repetido = false;
+    loop {
+        parado(parar)?;
+        // Hay veces que al arrancar no hace caso del enlace: ya abierta, sí.
+        if let Some(e) = f.enlace.as_deref().filter(|_| !repetido && desde.elapsed().as_secs() > 5) {
+            repetido = true;
+            t.abrir_enlace(&f.app, e).await.map_err(|e| Parada::Conexion(explica(&e)))?;
+        }
+        match t.ver().await {
+            Ok(p) if p.app == f.app && p.elementos.iter().any(|e| limpio(&e.texto) == f.llega) => break,
+            Err(e) if desde.elapsed().as_secs() > 25 => return Err(e),
+            Ok(_) if desde.elapsed().as_secs() > 25 => return Err(Parada::OtraPantalla(f.llega.clone())),
+            _ => pausa(250).await,
+        }
+    }
     for c in &f.pasos {
         parado(parar)?;
-        let paso = Paso { app: f.app.clone(), debe_haber: vec![c.ve.clone()], boton: c.boton.clone(), como: Como::Exacto };
-        t.entrar(&paso, &c.llega).await?;
+        let paso = Paso { app: f.app.clone(), debe_haber: vec![c.ve.clone()], boton: c.boton.clone(), como: c.como, donde: None };
+        t.entrar(&paso, &c.llega, c.abajo).await?;
     }
-    for _ in 0..20 {
+    for n in 0..30 {
         parado(parar)?;
-        let p = t.ver().await?;
-        if let Some(n) = total(&p) {
+        if let Some(n) = f.ocupa(&t.ver().await?) {
             return Ok(Some(n));
         }
-        pausa(500).await;
+        // Puede estar más abajo, o estar calculándose todavía.
+        if n % 4 == 3 && n < 16 && f.medida.is_some() {
+            t.mover(0.25).await?;
+        }
+        pausa(350).await;
     }
     Ok(None)
 }
 
 async fn vaciar_cache(t: &mut Telefono, f: &Ficha, parar: &AtomicBool) -> Result<u64, Parada> {
     let antes = llegar(t, f, parar).await?.ok_or_else(|| Parada::Otra("No dice cuánto ocupa su caché.".into()))?;
-    let paso = |b: &Boton| Paso { app: f.app.clone(), debe_haber: b.ve.clone(), boton: b.boton.clone(), como: Como::ConCifra };
-    let si = paso(&f.confirma);
-    preguntar(t, &paso(&f.borra), &si, parar).await?;
-    for _ in 0..25 {
-        pausa(600).await;
+    if antes == 0 {
+        return Ok(0);
+    }
+    let si = f.paso(&f.confirma);
+    preguntar(t, &f.paso(&f.borra), &si, &f.cancela, true, parar).await?;
+    for _ in 0..20 {
+        pausa(400).await;
         let p = t.ver().await?;
         if p.app != f.app || p.decidir(&si).is_ok() {
             continue;
         }
-        match total(&p) {
+        match f.ocupa(&p) {
             Some(n) if n < antes => return Ok(antes - n),
             _ => {}
         }
     }
-    // Hay apps que al quedar vacías dejan de enseñar la cifra: se vuelve a mirar desde el principio.
+    // Hay apps que no actualizan la cifra o dejan de enseñarla: se vuelve a mirar desde el principio.
     match llegar(t, f, &AtomicBool::new(false)).await? {
         Some(n) if n < antes => Ok(antes - n),
         Some(_) => Err(Parada::Otra("Se ha pulsado borrar, pero la app sigue ocupando lo mismo.".into())),
@@ -232,29 +299,35 @@ async fn vaciar_cache(t: &mut Telefono, f: &Ficha, parar: &AtomicBool) -> Result
     }
 }
 
-/// Para probar una ficha nueva: llega hasta la pregunta, comprueba que es la conocida y pulsa Cancelar.
+/// Para probar una ficha nueva: llega hasta la pregunta, comprueba que es la conocida y la cancela.
 pub async fn ensayar(t: &mut Telefono, id: &str) -> Result<Option<u64>, String> {
-    let nada = AtomicBool::new(false);
     let f = fichas().into_iter().find(|f| f.id == id).ok_or("no hay ficha")?;
-    let antes = llegar(t, &f, &nada).await.map_err(|e| e.to_string())?;
-    let paso = |b: &Boton| Paso { app: f.app.clone(), debe_haber: b.ve.clone(), boton: b.boton.clone(), como: Como::ConCifra };
-    let si = paso(&f.confirma);
-    una_vez(t, &paso(&f.borra)).await.map_err(|e| e.to_string())?;
+    let texto = |e: Parada| e.to_string();
+    let antes = llegar(t, &f, &AtomicBool::new(false)).await.map_err(texto)?;
+    let si = f.paso(&f.confirma);
+    una_vez(t, &f.paso(&f.borra), true).await.map_err(texto)?;
     pausa(1000).await;
     let r = t.ver().await.and_then(|p| p.decidir(&si));
-    una_vez(t, &Paso { boton: "Cancelar".into(), como: Como::Exacto, ..si }).await.map_err(|e| e.to_string())?;
-    pausa(800).await;
-    let ahora = t.ver().await.map(|p| total(&p)).map_err(|e| e.to_string())?;
-    r.map_err(|e| e.to_string())?;
-    if ahora != antes { return Err(format!("ha cambiado: {antes:?} y {ahora:?}")); }
-    Ok(ahora)
+    una_vez(t, &Paso { boton: f.cancela.clone(), como: Como::Exacto, donde: None, ..si.clone() }, false).await.map_err(texto)?;
+    pausa(900).await;
+    r.map_err(texto)?;
+    if t.ver().await.map_err(texto)?.decidir(&si).is_ok() {
+        return Err("La pregunta sigue abierta.".into());
+    }
+    Ok(antes)
+}
+
+/// Las apps instaladas que se saben vaciar. No abre ninguna.
+pub async fn conocidas() -> Result<Vec<Medida>, String> {
+    let hay = instaladas().await?;
+    Ok(fichas().into_iter().filter(|f| hay.contains(&f.app)).map(|f| Medida { id: f.id, nombre: f.nombre, explica: f.explica, bytes: None, motivo: None }).collect())
 }
 
 /// Mira, sin borrar, lo que ocupa la caché de las apps que se saben vaciar y están instaladas.
-pub async fn medir(t: &mut Telefono, parar: &AtomicBool, mut va: impl FnMut(&str)) -> Result<Option<Vec<Medida>>, String> {
+pub async fn medir(t: &mut Telefono, cuales: &[String], parar: &AtomicBool, mut va: impl FnMut(&str)) -> Result<Option<Vec<Medida>>, String> {
     let mut v = vec![];
     let hay = t.instaladas().await?;
-    for f in fichas().into_iter().filter(|f| hay.contains(&f.app)) {
+    for f in fichas().into_iter().filter(|f| hay.contains(&f.app) && cuales.contains(&f.id)) {
         va(&f.nombre);
         let (bytes, motivo) = match llegar(t, &f, parar).await {
             Ok(Some(n)) => (Some(n), None),
@@ -340,7 +413,7 @@ mod pruebas {
     #[test]
     fn las_fichas_se_leen_y_no_se_repiten() {
         let v = fichas();
-        assert!(v.iter().all(|f| !f.pasos.is_empty() && !f.confirma.ve.is_empty() && !f.borra.ve.is_empty()));
+        assert!(v.iter().all(|f| !f.llega.is_empty() && !f.confirma.ve.is_empty() && !f.borra.ve.is_empty()));
         assert_eq!(v.iter().map(|f| &f.id).collect::<BTreeSet<_>>().len(), v.len());
     }
 
@@ -348,7 +421,23 @@ mod pruebas {
     fn cada_app_escribe_los_decimales_a_su_manera() {
         assert_eq!(cifra("445.3 MB"), Some(445_300_000));
         assert_eq!(cifra("1,04 GB"), Some(1_040_000_000));
+        assert_eq!(cifra("674.9 MB. Borra la memoria"), Some(674_900_000));
+        assert_eq!(cifra("1,48 GB, Libre, 47,54 GB"), Some(1_480_000_000));
+        assert_eq!(cifra("0 kB, Caché"), Some(0));
+        assert_eq!(cifra("0 B"), Some(0));
+        assert_eq!(cifra(". Borra la memoria"), None);
         assert_eq!(cifra("Telegram usa un 1.5 % del espacio libre."), None);
+    }
+
+    #[test]
+    fn mide_la_cache_y_no_otra_cosa() {
+        let de = |id: &str| fichas().into_iter().find(|f| f.id == id).unwrap();
+        let p = pantalla("x", &[("3.86GB", false), ("Caché: 677.4\u{a0}MB. Borra la memoria caché para liberar espacio.", true), ("Descargas: 406.4 MB.", true)]);
+        assert_eq!(de("tiktok").ocupa(&p), Some(677_400_000));
+        let p = pantalla("x", &[("Desglose del almacenamiento, Otras aplicaciones, 76,68 GB, Descargas de Spotify, 0 kB, Caché de Spotify, 1,48 GB, Libre, 47,54 GB", false)]);
+        assert_eq!(de("spotify").ocupa(&p), Some(1_480_000_000));
+        let p = pantalla("x", &[("Caché:. Borra la memoria caché para liberar espacio.", true)]);
+        assert_eq!(de("tiktok").ocupa(&p), None);
     }
 
     #[test]

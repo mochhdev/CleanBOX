@@ -408,9 +408,26 @@ function abrir(titulo: string, texto: string, filas: HTMLElement[], nota: string
   b.textContent = si ?? "";
   b.className = "principal";
   $("d-modo").hidden = true;
+  $("d-rueda").hidden = true;
   alCambiar = null;
   if (!dialogo.open) dialogo.showModal();
   $("d-no").focus();
+}
+
+/** Aviso con rueda mientras se maneja el iPhone. No se cierra con Escape: solo con Parar o al terminar. */
+function esperar(titulo: string, texto: string, parar: () => void): { di(t: string): void; fin(): void } {
+  abrir(titulo, texto, [], "", "Parar", "");
+  $("d-rueda").hidden = false;
+  $("d-no").hidden = true;
+  const b = $("d-si");
+  b.className = "";
+  b.onclick = () => { b.textContent = "Parando…"; b.onclick = null; parar(); };
+  b.focus();
+  limpiando = true;
+  return {
+    di: (t) => { if (limpiando) $("d-texto").textContent = t; },
+    fin: () => { limpiando = false; $("d-rueda").hidden = true; dialogo.close(); },
+  };
 }
 
 /** Falso si hay casilla y no está marcada; en ese caso lo dice. */
@@ -469,6 +486,9 @@ async function ejecutar(orden: string, datos: object, cuantas: number, despues: 
   const entiendo = $<HTMLInputElement>("d-ok").checked;
   $("d-si").hidden = $("d-no").hidden = $("d-casilla").hidden = $("d-modo").hidden = true;
   if (parar) {
+    $("d-titulo").textContent = "No toques el iPhone";
+    $("d-texto").textContent = "Empezando a limpiar…";
+    $("d-rueda").hidden = false;
     const b = $<HTMLButtonElement>("d-si");
     b.hidden = false;
     b.textContent = "Parar";
@@ -1678,7 +1698,7 @@ window.addEventListener("focus", () => {
   if (enWindows && !$("v-virus").hidden) void verDefensa().catch(() => undefined);
   if (!enWindows && !$("v-ajustes").hidden) void verPermisos().catch(() => undefined);
 });
-prepararIphone({ invoke, Channel, $, nodo, dato, caja, boton, tam, dia, ver, intentar, abrir, aceptado, ejecutar });
+prepararIphone({ invoke, Channel, $, nodo, dato, caja, boton, tam, dia, ver, intentar, abrir, aceptado, ejecutar, esperar });
 ver("resumen");
 sumar();
 pintarArchivos();

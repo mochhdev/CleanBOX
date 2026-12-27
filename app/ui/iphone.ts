@@ -3,6 +3,7 @@ type Fase = "sin_cable" | "confiar" | "bloqueado" | "antiguo" | "desarrollador" 
 interface Estado { paso: Fase; ios: string | null }
 interface AppMovil { nombre: string; bytes: number; uso: string | null }
 interface Almacen { total: number; libre: number; apps_bytes: number; fotos: number; ios: number; sistema: number; apps: AppMovil[]; entera: boolean }
+/** `bytes` sin `motivo` y a null: todavía no se ha medido. */
 interface Cache { id: string; nombre: string; explica: string; bytes: number | null; motivo: string | null }
 type Accion = "quitar" | "eliminar";
 /** Lo que presta app.ts, para no repetirlo aquí. */
@@ -21,6 +22,7 @@ interface Util {
   abrir(titulo: string, texto: string, filas: HTMLElement[], nota: string, si: string | null, no: string, casilla?: string): void;
   aceptado(): boolean;
   ejecutar(orden: string, datos: object, cuantas: number, despues: () => void, parar?: () => void): Promise<void>;
+  esperar(titulo: string, texto: string, parar: () => void): { di(t: string): void; fin(): void };
 }
 
 let u: Util;
@@ -88,7 +90,7 @@ function pintarPasos(): void {
 
 function pintar(): void {
   const listo = estado.paso === "listo";
-  const texto = analizando ? (datos?.apps.length ? `Leyendo tu iPhone: ${datos.apps.length} apps. No lo toques.` : "Abriendo Almacenamiento en tu iPhone. No lo toques.")
+  const texto = analizando ? (datos?.apps.length ? `Leyendo tu iPhone: ${datos.apps.length} apps.` : "Abriendo Almacenamiento en tu iPhone.")
     : fallo ? fallo
     : datos ? `${datos.apps.length} apps${datos.entera ? "" : ", pero la lista no se ha leído entera"}. Leído hoy a las ${hora}.${listo ? "" : " El iPhone ya no está conectado."}`
     : estado.paso === "antiguo" ? `Tu iPhone tiene iOS ${estado.ios}. Para manejarlo desde aquí hace falta iOS 27 o posterior.`
@@ -121,10 +123,16 @@ function pintarDatos(d: Almacen): void {
   const todas = d.apps.filter((a) => a.nombre !== FOTOS);
   const viejas = todas.filter((a) => sinAbrir(a, 90));
   const mayores = [...todas].sort((a, b) => b.bytes - a.bytes).slice(0, 4);
+  const cache = (a: AppMovil): Cache | undefined => (caches ?? []).find((c) => c.nombre === a.nombre && c.bytes !== 0);
+  const botones = (a: AppMovil): HTMLElement[] => {
+    const c = cache(a);
+    return [...(c ? [u.boton("Vaciar caché", "excluir", `Vaciar la caché de ${a.nombre}`, () => irCache(c.id))] : []), u.boton("Quitar app", "excluir", `Ir a quitar ${a.nombre}`, () => irApp(a.nombre))];
+  };
+  u.$("i-atajos").replaceChildren(u.boton("Vaciar cachés", "", "Ir a vaciar cachés", () => u.ver("ilimpiar")), u.boton("Quitar apps", "", "Ir a quitar apps", () => u.ver("iapps")));
   const irA = (f: string, o: string, que: string): HTMLElement => u.boton("Ver", "excluir", `Ver ${que}`, () => { uso = f; orden = o; pintarApps(); u.ver("iapps"); });
   u.$("i-lista").replaceChildren(u.caja([
     ...(d.fotos ? [u.dato("Fotos y vídeos", "Todo lo que guarda la app Fotos.", cifra(d.fotos))] : []),
-    ...mayores.map((a) => u.dato(a.nombre, usoDe(a), cifra(a.bytes))),
+    ...mayores.map((a) => u.dato(a.nombre, usoDe(a), cifra(a.bytes), ...botones(a))),
     u.dato("Apps que llevas más de 3 meses sin abrir", viejas.length ? `${viejas.length} ${viejas.length === 1 ? "app" : "apps"} con fecha conocida.` : "Ninguna de las que tienen fecha.", cifra(suma(viejas)), ...(viejas.length ? [irA("90", "bytes", "las apps sin abrir")] : [])),
     u.dato("Todas las apps", "Ordenadas por lo que ocupan, con sus datos.", cifra(suma(todas)), irA("todas", "bytes", "todas las apps")),
     u.dato("Datos del sistema", "Los gestiona iOS y no se pueden borrar a mano. A veces bajan al reiniciar el iPhone.", cifra(d.sistema)),
@@ -144,6 +152,7 @@ function pintarApps(): void {
   l.replaceChildren(u.caja(xs.map(filaApp),
     datos ? "Ninguna app cumple ese filtro." : estado.paso === "listo" ? "Pulsa Analizar para ver tus apps." : "Conecta tu iPhone para ver sus apps. Los pasos están en Resumen."));
   l.scrollTop = alto;
+  u.$("j-aviso").hidden = !datos;
   sumar();
 }
 
@@ -166,14 +175,17 @@ function filaApp(a: AppMovil, n: number): HTMLElement {
   if (datos.apps.filter((x) => x.nombre === a.nombre).length > 1) return u.dato(a.nombre, `${usoDe(a)} · Hay dos apps con este nombre: quítala desde el iPhone.`, tamano);
   const va = apps.get(a.nombre);
   const pon = (x: Accion | null): void => { if (x) apps.set(a.nombre, x); else apps.delete(a.nombre); pintarApps(); };
-  const f = casilla(`j-${n}`, a.nombre, usoDe(a), va === "eliminar" ? "Se borra también lo que guarda dentro." : "", !!va, (si) => { pon(si ? "quitar" : null); u.$(`j-${n}`).focus(); });
+  const f = casilla(`j-${n}`, a.nombre, usoDe(a), va === "eliminar" ? "Para siempre: desaparecen la app y todo lo que guarda. No se puede recuperar." : "", !!va, (si) => { pon(si ? "quitar" : null); u.$(`j-${n}`).focus(); });
+  f.classList.toggle("siempre", va === "eliminar");
+  f.dataset.app = a.nombre;
   if (va) {
     const g = u.nodo("div", "opciones");
     g.setAttribute("role", "group");
     g.setAttribute("aria-label", `Qué hacer con ${a.nombre}`);
-    for (const [x, t] of [["quitar", "Conservar datos"], ["eliminar", "Con sus datos"]] as [Accion, string][]) {
+    for (const [x, t] of [["quitar", "Quitar y guardar datos"], ["eliminar", "Eliminar para siempre"]] as [Accion, string][]) {
       const b = u.boton(t, "", `${a.nombre}: ${t}`, () => { pon(x); document.querySelector<HTMLElement>(`#j-lista [data-de="${n}${x}"]`)?.focus(); });
       b.dataset.de = `${n}${x}`;
+      b.classList.toggle("siempre-si", x === "eliminar");
       b.setAttribute("aria-pressed", String(va === x));
       g.append(b);
     }
@@ -186,19 +198,47 @@ function filaApp(a: AppMovil, n: number): HTMLElement {
 function pintarCaches(): void {
   const listo = estado.paso === "listo";
   const b = u.$<HTMLButtonElement>("k-medir");
-  b.hidden = !listo && !midiendo;
-  b.disabled = analizando;
-  b.textContent = midiendo ? "Parar" : caches ? "Actualizar" : "Medir";
-  b.classList.toggle("principal", !caches && !midiendo);
-  u.$("k-estado").textContent = midiendo ? `Mirando ${midiendo} en tu iPhone. No lo toques.` : falloCache || "Lo que las apps guardan de paso. Medir abre cada app en el iPhone y no borra nada.";
-  const xs = [...(caches ?? [])].sort((a, c) => (c.bytes ?? 0) - (a.bytes ?? 0));
-  u.$("k-lista").replaceChildren(u.caja(xs.map((c, n) => {
-    if (!c.bytes) return u.dato(c.nombre, c.motivo ? `No se ha podido medir. ${c.motivo}` : "Ya está vacía.", u.nodo("span", "tam", c.motivo ? "–" : u.tam(0)));
-    const f = casilla(`k-${n}`, c.nombre, c.explica, "", vacias.has(c.id), (si) => { if (si) vacias.add(c.id); else vacias.delete(c.id); sumar(); });
-    f.append(u.nodo("span", "tam", u.tam(c.bytes)));
+  const elegidas = deCaches().length;
+  b.hidden = !listo || !caches?.length;
+  b.disabled = analizando || !!midiendo;
+  b.textContent = elegidas ? (elegidas === 1 ? "Medir la marcada" : `Medir las ${elegidas} marcadas`) : "Medir todas";
+  b.classList.remove("principal");
+  u.$("k-estado").textContent = falloCache || "Marca las apps que quieras vaciar. Medirlas antes es opcional: tarda unos 15 segundos por app.";
+  const xs = [...(caches ?? [])].sort((a, c) => (c.bytes ?? -1) - (a.bytes ?? -1));
+  const filas = xs.map((c, n) => {
+    if (c.bytes === 0) return u.dato(c.nombre, "Ya está vacía.", u.nodo("span", "tam", u.tam(0)));
+    const f = casilla(`k-${n}`, c.nombre, c.explica, c.motivo ? `No se ha podido medir. ${c.motivo}` : "", vacias.has(c.id), (si) => { if (si) vacias.add(c.id); else vacias.delete(c.id); pintarCaches(); u.$(`k-${n}`).focus(); });
+    f.append(u.nodo("span", "tam", c.bytes === null ? "Sin medir" : u.tam(c.bytes)));
     return f;
-  }), caches ? "No tienes ninguna de las apps que CleanBOX sabe vaciar. De momento, Telegram." : listo ? "Pulsa Medir para ver cuánto puedes vaciar. De momento, en Telegram." : "Conecta tu iPhone. Los pasos están en Resumen."));
+  });
+  const partes = [u.caja(filas, caches ? "No tienes ninguna de las apps que CleanBOX sabe vaciar." : listo ? "Mirando qué apps tienes…" : "Conecta tu iPhone. Los pasos están en Resumen.")];
+  const nombres = new Set(xs.map((c) => c.nombre));
+  const otras = (datos?.apps ?? []).filter((a) => a.nombre !== FOTOS && !nombres.has(a.nombre)).sort((a, c) => c.bytes - a.bytes).slice(0, 6);
+  if (caches) partes.push(u.nodo("h2", "", "Las demás apps"), u.caja([
+    u.dato("CleanBOX no puede vaciar solo su caché", "Muchas no traen un botón para hacerlo, y otras aún no las conoce. Queda eliminar la app y volver a instalarla: se pierde todo lo que solo esté en ella.", u.boton("Elegir apps", "excluir", "Elegir qué apps quitar", () => u.ver("iapps"))),
+    ...otras.map((a) => u.dato(a.nombre, usoDe(a), u.nodo("span", "tam", u.tam(a.bytes)), u.boton("Ver", "excluir", `Ver ${a.nombre} en Apps`, () => irApp(a.nombre)))),
+  ], ""));
+  u.$("k-lista").replaceChildren(...partes);
   sumar();
+}
+
+/** Lleva a esa app en la lista de Apps y la señala. No la marca. */
+function irApp(nombre: string): void {
+  uso = "todas";
+  orden = "bytes";
+  pintarApps();
+  u.ver("iapps");
+  const f = [...document.querySelectorAll<HTMLElement>("#j-lista [data-app]")].find((x) => x.dataset.app === nombre);
+  f?.classList.add("senalada");
+  f?.scrollIntoView({ block: "center" });
+  f?.querySelector("input")?.focus();
+}
+
+/** Lleva a Limpiar con esa caché ya marcada. */
+function irCache(id: string): void {
+  vacias.add(id);
+  pintarCaches();
+  u.ver("ilimpiar");
 }
 
 const deCaches = (): Cache[] => (caches ?? []).filter((c) => vacias.has(c.id));
@@ -207,8 +247,9 @@ const deApps = (): AppMovil[] => (datos?.apps ?? []).filter((a) => apps.has(a.no
 /** Las dos pestañas enseñan la misma suma, porque se confirma todo junto. */
 function sumar(): void {
   const partes = [[deCaches().length, "caché", "cachés"], [deApps().length, "app", "apps"]].filter(([n]) => n).map(([n, uno, varios]) => `${n} ${n === 1 ? uno : varios}`);
+  const sinMedir = deCaches().some((c) => c.bytes === null);
   const bytes = deCaches().reduce((n, c) => n + (c.bytes ?? 0), 0) + suma(deApps());
-  for (const s of document.querySelectorAll<HTMLElement>("[data-isuma]")) s.textContent = partes.length ? `${partes.join(" y ")} · hasta ${u.tam(bytes)}` : "Nada marcado";
+  for (const s of document.querySelectorAll<HTMLElement>("[data-isuma]")) s.textContent = partes.length ? `${partes.join(" y ")} ${bytes ? ` · hasta ${u.tam(bytes)}` : ""}${sinMedir ? " · más lo que no se ha medido" : ""}` : "Nada marcado";
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-irevisar]")) b.disabled = !partes.length || analizando || !!midiendo || estado.paso !== "listo";
 }
 
@@ -223,9 +264,15 @@ function revisar(): void {
   const tareas = [...cs.map((c) => ({ accion: "cache", nombre: c.id })), ...as.map((a) => ({ accion: apps.get(a.nombre)!, nombre: a.nombre }))];
   u.abrir(n === 1 ? "¿Limpiar esto del iPhone?" : `¿Limpiar estas ${n} cosas del iPhone?`,
     "CleanBOX lo hará seguido en la pantalla del iPhone. En el iPhone no hay Papelera: no se puede deshacer. Déjalo desbloqueado y no lo toques.",
-    [...cs.map((c) => u.dato(`Caché de ${c.nombre}`, c.explica, cifra(c.bytes ?? 0))),
-      ...as.map((a) => u.dato(a.nombre, apps.get(a.nombre) === "eliminar" ? "Se elimina con todos sus datos: chats, documentos o partidas que solo estén en ella." : "Se quita la app y sus datos se quedan. Vuelven al reinstalarla, si sigue en la App Store.", cifra(a.bytes)))],
-    conserva ? "Las que conservan sus datos liberan menos de lo que pone." : "", "Limpiar", "Cancelar", pierde ? "Entiendo que perderé los datos de las apps que elimino" : "");
+    [...cs.map((c) => u.dato(`Caché de ${c.nombre}`, c.explica, u.nodo("span", "tam", c.bytes === null ? "Sin medir" : u.tam(c.bytes)))),
+      ...as.map((a) => {
+        const siempre = apps.get(a.nombre) === "eliminar";
+        const f = u.dato(a.nombre, siempre ? "" : "Se quita la app y sus datos se quedan. Vuelven al reinstalarla, si sigue en la App Store.", cifra(a.bytes));
+        if (siempre) f.firstElementChild!.append(u.nodo("span", "ojo", "Se elimina para siempre, con sus chats, documentos o partidas."));
+        f.classList.toggle("siempre", siempre);
+        return f;
+      })],
+    conserva ? "Las que conservan sus datos liberan menos de lo que pone." : "", "Limpiar", "Cancelar", pierde ? "Entiendo que esas apps y sus datos se eliminan para siempre" : "");
   const b = u.$("d-si");
   b.classList.add("peligro");
   b.onclick = () => {
@@ -233,13 +280,14 @@ function revisar(): void {
     void u.intentar(() => {
       const marcha = new u.Channel<string>();
       const sigue = { va: true };
-      marcha.onmessage = (t) => { if (sigue.va) u.$("d-texto").textContent = `${t}. No toques el iPhone ni cierres CleanBOX.`; };
+      marcha.onmessage = (t) => { if (sigue.va) u.$("d-texto").textContent = `${t}…`; };
       return u.ejecutar("iphone_limpiar", { tareas, marcha }, n, () => {
         sigue.va = false;
         apps.clear();
         vacias.clear();
         // Lo leído antes ya no vale.
         if (cs.length) caches = null;
+        void conocer();
         if (as.length) datos = null;
         pintar();
       }, () => void u.invoke("iphone_parar"));
@@ -247,21 +295,37 @@ function revisar(): void {
   };
 }
 
+/** Qué apps se saben vaciar de las instaladas. Es inmediato: no abre nada en el iPhone. */
+async function conocer(): Promise<void> {
+  if (caches || estado.paso !== "listo") return;
+  try {
+    caches = await u.invoke<Cache[]>("iphone_caches");
+    falloCache = "";
+  } catch (e) {
+    falloCache = String(e);
+  }
+  pintar();
+}
+
 async function medir(): Promise<void> {
-  if (midiendo) { await u.invoke("iphone_parar"); return; }
-  if (analizando) return;
+  if (midiendo || analizando || !caches) return;
+  const ids = (vacias.size ? deCaches() : caches).map((c) => c.id);
   midiendo = "las apps";
   falloCache = "";
-  vacias.clear();
   pintar();
+  const espera = u.esperar("No toques el iPhone", "Abriendo la primera app…", () => void u.invoke("iphone_parar"));
   const marcha = new u.Channel<string>();
-  marcha.onmessage = (t) => { if (midiendo) { midiendo = t; pintarCaches(); } };
+  let n = 0;
+  marcha.onmessage = (t) => { n += 1; espera.di(`Mirando ${t}${ids.length > 1 ? ` (${n} de ${ids.length})` : ""}. No se borra nada.`); };
   try {
-    caches = (await u.invoke<Cache[] | null>("iphone_medir", { marcha })) ?? caches;
+    const r = await u.invoke<Cache[] | null>("iphone_medir", { ids, marcha });
+    if (r) caches = caches.map((c) => r.find((x) => x.id === c.id) ?? c);
+    for (const c of caches) if (c.bytes === 0) vacias.delete(c.id);
   } catch (e) {
     falloCache = String(e);
   } finally {
     midiendo = "";
+    espera.fin();
     pintar();
   }
 }
@@ -273,7 +337,9 @@ async function mirar(): Promise<void> {
   if (analizando || midiendo || (e.paso === estado.paso && e.ios === estado.ios)) return;
   estado = e;
   fallo = "";
+  if (e.paso !== "listo") caches = null;
   pintar();
+  await conocer();
 }
 
 async function analizar(): Promise<void> {
@@ -285,8 +351,9 @@ async function analizar(): Promise<void> {
   datos = null;
   fallo = "";
   pintar();
+  const espera = u.esperar("No toques el iPhone", "Abriendo Almacenamiento en tu iPhone…", () => void u.invoke("iphone_parar"));
   const canal = new u.Channel<Almacen>();
-  canal.onmessage = (a) => { if (analizando) { datos = a; pintar(); } };
+  canal.onmessage = (a) => { if (analizando) { datos = a; espera.di(`Leyendo lo que ocupa cada app: van ${a.apps.length}. Tarda menos de un minuto.`); pintar(); } };
   try {
     datos = (await u.invoke<Almacen | null>("iphone_analizar", { canal })) ?? antes;
     if (datos !== antes) hora = new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
@@ -295,6 +362,7 @@ async function analizar(): Promise<void> {
     fallo = String(e);
   } finally {
     analizando = false;
+    espera.fin();
     pintar();
   }
 }
@@ -305,6 +373,7 @@ export function abrirIphone(id: string): void {
   if (!["iphone", "ilimpiar", "iapps"].includes(id)) return;
   const una = (): void => void mirar().catch(() => undefined);
   una();
+  void conocer();
   reloj = setInterval(una, 2500);
 }
 

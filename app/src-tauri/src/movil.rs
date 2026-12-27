@@ -105,22 +105,40 @@ pub fn iphone_parar(trabajo: State<'_, Trabajo>) {
     trabajo.0.parar.store(true, Ordering::Relaxed);
 }
 
-/// Entra en las apps que se saben vaciar y lee lo que ocupa su caché. No borra. `null` si se ha parado.
+/// Las apps instaladas que se saben vaciar. No abre ninguna.
 #[tauri::command]
-pub async fn iphone_medir(trabajo: State<'_, Trabajo>, marcha: Channel<String>) -> Res<Value> {
+pub async fn iphone_caches(trabajo: State<'_, Trabajo>) -> Res<Value> {
+    let recuerda = |m: &Marcha, v: Vec<(String, String)>| m.visto.lock().map(|mut x| x.caches = v).map_err(|e| e.to_string());
     let m = trabajo.0.clone();
-    let recuerda = |m: &Marcha, v: &[(String, String)]| m.visto.lock().map(|mut x| x.caches = v.to_vec()).map_err(|e| e.to_string());
-    if let Some(v) = falso("caches") {
+    if let Some(mut v) = falso("caches") {
         let de = |c: &Value, k: &str| c[k].as_str().unwrap_or_default().to_string();
-        recuerda(&m, &v.as_array().into_iter().flatten().map(|c| (de(c, "id"), de(c, "nombre"))).collect::<Vec<_>>())?;
+        recuerda(&m, v.as_array().into_iter().flatten().map(|c| (de(c, "id"), de(c, "nombre"))).collect())?;
+        for c in v.as_array_mut().into_iter().flatten() {
+            c["bytes"] = Value::Null;
+        }
         return Ok(v);
+    }
+    aparte(move || {
+        let v = correr(limpieza::conocidas())??;
+        recuerda(&m, v.iter().map(|c| (c.id.clone(), c.nombre.clone())).collect())?;
+        valor(v)
+    })
+    .await
+}
+
+/// Entra en las apps elegidas y lee lo que ocupa su caché. No borra. `null` si se ha parado.
+#[tauri::command]
+pub async fn iphone_medir(trabajo: State<'_, Trabajo>, ids: Vec<String>, marcha: Channel<String>) -> Res<Value> {
+    let m = trabajo.0.clone();
+    if let Some(v) = falso("caches") {
+        return Ok(v.as_array().into_iter().flatten().filter(|c| ids.iter().any(|i| c["id"] == i.as_str())).cloned().collect());
     }
     aparte(move || {
         let _uno = m.ocupado.try_lock().map_err(|_| OCUPADO)?;
         m.parar.store(false, Ordering::Relaxed);
         let r: Option<Vec<Medida>> = correr(async {
             let mut t = Telefono::conectar().await?;
-            let r = limpieza::medir(&mut t, &m.parar, |n| {
+            let r = limpieza::medir(&mut t, &ids, &m.parar, |n| {
                 let _ = marcha.send(n.to_string());
             })
             .await;
@@ -128,9 +146,6 @@ pub async fn iphone_medir(trabajo: State<'_, Trabajo>, marcha: Channel<String>) 
             t.cerrar().await;
             r
         })??;
-        if let Some(v) = &r {
-            recuerda(&m, &v.iter().filter(|c| c.bytes.is_some()).map(|c| (c.id.clone(), c.nombre.clone())).collect::<Vec<_>>())?;
-        }
         valor(r)
     })
     .await

@@ -114,3 +114,10 @@ html:not([data-equipo=windows]) [data-solo=windows],[data-equipo=windows] [data-
 .reparto{width:100%}.reparto i:nth-child(1){background:var(--tinta)}.reparto i:nth-child(2){background:color-mix(in srgb,var(--tinta) 66%,transparent)}.reparto i:nth-child(3){background:color-mix(in srgb,var(--tinta) 42%,transparent)}.reparto i:nth-child(4){background:color-mix(in srgb,var(--tinta) 22%,transparent)}.reparto i:nth-child(5){background:color-mix(in srgb,var(--tinta) 7%,transparent)}
 .leyenda span:nth-child(1) i{background:var(--tinta)}.leyenda span:nth-child(2) i{background:color-mix(in srgb,var(--tinta) 66%,transparent)}.leyenda span:nth-child(3) i{background:color-mix(in srgb,var(--tinta) 42%,transparent)}.leyenda span:nth-child(4) i{background:color-mix(in srgb,var(--tinta) 22%,transparent)}.leyenda span:nth-child(5) i{background:color-mix(in srgb,var(--tinta) 7%,transparent)}
 #v-iphone .dos{margin-bottom:22px}#v-iphone .dato .tam{width:76px}#i-pasos .dato>svg{flex:none;width:24px;opacity:.35}#i-pasos .hecho>svg{opacity:1}#i-pasos .ahora{background:var(--panel)}
+
+#d-rueda{display:block;width:44px;height:44px;margin:4px auto 16px;border-radius:50%;border:4px solid var(--linea);border-top-color:var(--tinta);animation:gira .9s linear infinite}#d-rueda[hidden]{display:none}
+@keyframes gira{to{transform:rotate(1turn)}}@media (prefers-reduced-motion:reduce){#d-rueda{animation-duration:3s}}
+#dialogo:has(#d-rueda:not([hidden])){text-align:center}#dialogo:has(#d-rueda:not([hidden])) .botones{justify-content:center}
+.atajos{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 22px}
+.siempre{background:light-dark(#b3261e14,#e5484d1f)}.siempre .ojo{color:light-dark(#a11d16,#ff9d95)!important;font-weight:600}.opciones .siempre-si[aria-pressed=true]{background:light-dark(#b3261e,#b9322b);border-color:transparent;color:#fff}
+#j-aviso{margin:0 0 12px;color:var(--ojo)}#j-aviso[hidden]{display:none}.senalada{outline:2px solid var(--tinta);outline-offset:-2px;border-radius:14px}

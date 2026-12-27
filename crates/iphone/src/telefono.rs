@@ -4,7 +4,7 @@ use crate::pantalla::{limpio, Como, Elemento, Pantalla, Parada, Paso};
 use ictl_ax::tree::trait_bit;
 use ictl_device::{apps::bundle_of_process, AppInfo, Button, Device, DeviceError, ScreenSize, Tunnel, LOW_BANDWIDTH_BITRATE};
 use serde::Serialize;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -19,6 +19,8 @@ pub struct Telefono {
     tunel: Tunnel,
     apps: Vec<AppInfo>,
     medida: ScreenSize,
+    /// De qué app es cada proceso ya visto, para no preguntarlo en cada lectura.
+    procesos: HashMap<i64, String>,
 }
 
 /// Por dónde va la conexión, para enseñar el paso que falta.
@@ -93,8 +95,19 @@ pub async fn ensenar_modo() -> Result<(), String> {
     Device::find(None).await.map_err(|e| explica(&e))?.reveal_developer_mode().await.map_err(|e| explica(&e))
 }
 
+async fn de_equipo(d: &Device) -> Result<BTreeSet<String>, String> {
+    let mut v = d.list_apps(false).await.map_err(|e| explica(&e))?;
+    v.extend(d.list_apps(true).await.map_err(|e| explica(&e))?);
+    Ok(v.into_iter().map(|a| a.bundle_id).collect())
+}
+
+/// Lo mismo sin abrir la conexión para manejar la pantalla: es inmediato.
+pub(crate) async fn instaladas() -> Result<BTreeSet<String>, String> {
+    de_equipo(&Device::find(None).await.map_err(|e| explica(&e))?).await
+}
+
 pub(crate) fn en_ajustes(boton: &str, titulo: &str) -> Paso {
-    Paso { app: AJUSTES.into(), debe_haber: vec![titulo.into()], boton: boton.into(), como: Como::Exacto }
+    Paso { app: AJUSTES.into(), debe_haber: vec![titulo.into()], boton: boton.into(), como: Como::Exacto, donde: None }
 }
 
 pub(crate) async fn pausa(ms: u64) {
@@ -118,21 +131,35 @@ impl Telefono {
             tunel.close().await;
             tunel = equipo.open_tunnel().await.map_err(e)?;
         }
-        Ok(Telefono { equipo, tunel, apps, medida: ScreenSize { width: 0.0, height: 0.0 } })
+        Ok(Telefono { equipo, tunel, apps, medida: ScreenSize { width: 0.0, height: 0.0 }, procesos: HashMap::new() })
     }
 
     pub async fn abrir(&mut self, app: &str) -> Result<(), DeviceError> {
-        self.tunel.launch_foreground(app, None).await.map(|_| ())
+        self.lanzar(app, None).await
+    }
+
+    /// Algunas apps tardan más de 10 s en contestar aunque ya estén delante: no se las espera, lo dirá la pantalla.
+    async fn lanzar(&mut self, app: &str, enlace: Option<&str>) -> Result<(), DeviceError> {
+        // Telegram tarda más de 12 s en contestar, y si no se le espera pierde el enlace.
+        let espera = if enlace.is_some() { 20_000 } else { 1200 };
+        match tokio::time::timeout(Duration::from_millis(espera), self.tunel.launch_foreground(app, enlace)).await {
+            Ok(r) => r.map(|_| ()),
+            Err(_) => Ok(()),
+        }
+    }
+
+    /// Abre la app en la pantalla de ese enlace, si lo entiende.
+    pub async fn abrir_enlace(&mut self, app: &str, enlace: &str) -> Result<(), DeviceError> {
+        self.lanzar(app, Some(enlace)).await
     }
 
     pub async fn ver(&mut self) -> Result<Pantalla, Parada> {
         let p = self.tunel.ax_screen(ESPERA, true).await.map_err(fallo)?;
-        let procesos = self.tunel.processes().await.map_err(fallo)?;
-        let app = procesos
-            .iter()
-            .find(|(pid, _)| *pid as i64 == p.app_pid)
-            .and_then(|(_, ruta)| bundle_of_process(ruta, &self.apps))
-            .unwrap_or_default();
+        if !self.procesos.contains_key(&p.app_pid) {
+            let hay = self.tunel.processes().await.map_err(fallo)?;
+            self.procesos = hay.iter().filter_map(|(pid, ruta)| Some((*pid as i64, bundle_of_process(ruta, &self.apps)?))).collect();
+        }
+        let app = self.procesos.get(&p.app_pid).cloned().unwrap_or_default();
         let (_, _, ancho, alto) = p.app.first().and_then(|e| e.frame).unwrap_or_default();
         self.medida = ScreenSize { width: ancho, height: alto };
         Ok(Pantalla {
@@ -165,23 +192,37 @@ impl Telefono {
         Ok(e.map(|e| (e.label, e.frame.unwrap_or_default())))
     }
 
-    /// Lee dos veces para saber que no se mueve, comprueba, pregunta al iPhone qué hay en ese punto y toca.
+    /// Lee, comprueba, pregunta dos veces al iPhone qué hay en ese punto y toca si es el botón y está quieto.
     pub async fn tocar(&mut self, paso: &Paso) -> Result<(), Parada> {
-        let (_, x0, y0) = self.ver().await?.elegir(paso)?;
-        pausa(150).await;
+        let t0 = std::time::Instant::now();
+        let r = self.tocar_si_es(paso).await;
+        // Solo al desarrollar: en la app que se publica no existe.
+        if cfg!(debug_assertions) {
+            eprintln!("· {} {:?} en {:?}", paso.boton, r, t0.elapsed());
+        }
+        r
+    }
+
+    async fn tocar_si_es(&mut self, paso: &Paso) -> Result<(), Parada> {
         let p = self.ver().await?;
         let (cual, x, y) = p.elegir(paso)?;
-        if (x - x0).abs() > 1.0 || (y - y0).abs() > 1.0 {
-            return Err(Parada::Moviendose);
-        }
-        // Responde con lo de más adentro: tiene que ser el botón o una parte suya.
+        let ahi = self.que_hay(x, y).await?;
+        // Responde con lo de más adentro: tiene que ser el botón o una parte suya, donde se acaba de ver.
         let boton = &p.elementos[cual];
         let (bx, by, bw, bh) = boton.marco.unwrap_or_default();
-        let suyo = self.que_hay(x, y).await?.is_some_and(|(t, (ex, ey, ew, eh))| {
-            limpio(&boton.texto).contains(&limpio(&t)) && ex >= bx - 1.0 && ey >= by - 1.0 && ex + ew <= bx + bw + 1.0 && ey + eh <= by + bh + 1.0
+        let dentro = |(x, y, w, h): (f64, f64, f64, f64), (ex, ey, ew, eh): (f64, f64, f64, f64)| ex >= x - 1.0 && ey >= y - 1.0 && ex + ew <= x + w + 1.0 && ey + eh <= y + h + 1.0;
+        let suyo = ahi.as_ref().is_some_and(|(t, m)| {
+            // Una inicial o un dibujo dentro del botón también vale: "P" en la foto del perfil.
+            (dentro((bx, by, bw, bh), *m) && (limpio(&boton.texto).contains(&limpio(t)) || limpio(t).chars().count() <= 2))
+                // Hay apps que contestan con el cuadro de la pregunta: vale si está dibujado antes que el botón y lo contiene.
+                || (dentro(*m, (bx, by, bw, bh)) && p.elementos[1..cual.max(1)].iter().any(|e| e.texto == *t && e.marco.is_some_and(|f| dentro(f, *m) && dentro(*m, f))))
         });
         if !suyo {
             return Err(Parada::Tapado(paso.boton.clone()));
+        }
+        pausa(70).await;
+        if self.que_hay(x, y).await? != ahi {
+            return Err(Parada::Moviendose);
         }
         let medida = self.medida;
         self.tunel.hid(medida, LOW_BANDWIDTH_BITRATE).await.map_err(fallo)?.tap(x, y).await.map_err(fallo)
@@ -189,27 +230,36 @@ impl Telefono {
 
     /// Los identificadores de las apps que hay ahora en el iPhone.
     pub async fn instaladas(&self) -> Result<BTreeSet<String>, String> {
-        let mut v = self.equipo.list_apps(false).await.map_err(|e| explica(&e))?;
-        v.extend(self.equipo.list_apps(true).await.map_err(|e| explica(&e))?);
-        Ok(v.into_iter().map(|a| a.bundle_id).collect())
+        de_equipo(&self.equipo).await
     }
 
-    /// Cierra la app si estaba abierta y la abre desde el principio, no donde se dejó.
-    pub(crate) async fn de_cero(&mut self, app: &str) -> Result<(), String> {
-        let abiertos = self.tunel.processes().await.map_err(|e| explica(&e))?;
-        for (pid, _) in abiertos.iter().filter(|(_, r)| bundle_of_process(r, &self.apps).as_deref() == Some(app)) {
-            let _ = self.tunel.signal(*pid, 9).await;
+    /// Cierra la app, para que no se abra donde se dejó.
+    pub async fn cerrar_app(&mut self, app: &str) -> Result<(), String> {
+        self.procesos.clear();
+        for _ in 0..10 {
+            let abiertos = self.tunel.processes().await.map_err(|e| explica(&e))?;
+            let suyos: Vec<u64> = abiertos.iter().filter(|(_, r)| bundle_of_process(r, &self.apps).as_deref() == Some(app)).map(|(p, _)| *p as u64).collect();
+            if suyos.is_empty() {
+                break;
+            }
+            for pid in suyos {
+                let _ = self.tunel.signal(pid as _, 9).await;
+            }
+            pausa(100).await;
         }
-        pausa(500).await;
-        self.abrir(app).await.map_err(|e| explica(&e))?;
-        pausa(900).await;
         Ok(())
     }
 
+    /// La abre desde el principio o en la pantalla del enlace.
+    pub(crate) async fn de_cero(&mut self, app: &str, enlace: Option<&str>) -> Result<(), String> {
+        self.cerrar_app(app).await?;
+        self.lanzar(app, enlace).await.map_err(|e| explica(&e))
+    }
+
     /// Espera a que aparezca un texto que no sea el del botón que se acaba de tocar.
-    async fn llega(&mut self, titulo: &str, boton: &str) -> Result<bool, Parada> {
-        for _ in 0..6 {
-            pausa(400).await;
+    pub(crate) async fn llega(&mut self, titulo: &str, boton: &str) -> Result<bool, Parada> {
+        for _ in 0..10 {
+            pausa(120).await;
             if self.ver().await?.elementos.iter().any(|e| limpio(&e.texto) == titulo && (!e.boton || titulo != boton)) {
                 return Ok(true);
             }
@@ -218,9 +268,9 @@ impl Telefono {
     }
 
     /// Entra en otra pantalla, bajando si su botón aún no se ve. No sirve para borrar: puede tocar dos veces.
-    pub(crate) async fn entrar(&mut self, paso: &Paso, titulo: &str) -> Result<(), Parada> {
+    pub(crate) async fn entrar(&mut self, paso: &Paso, titulo: &str, abajo: bool) -> Result<(), Parada> {
         let mut r = Ok(());
-        for n in 0..10 {
+        for n in 0..18 {
             r = self.tocar(paso).await;
             match &r {
                 Ok(()) => {
@@ -231,21 +281,26 @@ impl Telefono {
                     continue;
                 }
                 // La pantalla puede estar cambiando todavía.
-                Err(Parada::NoEsta(_) | Parada::Fuera(_) | Parada::Tapado(_)) if n > 1 => self.mover(0.25).await?,
+                Err(Parada::NoEsta(_) | Parada::Fuera(_) | Parada::Tapado(_)) if abajo || n > 2 => self.mover(if abajo || n > 3 { 0.4 } else { 0.25 }).await?,
                 Err(Parada::Conexion(_)) => return r,
-                Err(_) if n > 3 => return r,
+                Err(_) if n > 9 => return r,
                 Err(_) => {}
             }
-            pausa(700).await;
+            pausa(250).await;
         }
         r
     }
 
     /// Abre Ajustes > General > Almacenamiento.
     pub async fn abrir_almacen(&mut self) -> Result<(), String> {
-        self.de_cero(AJUSTES).await?;
-        self.entrar(&en_ajustes("General", "Ajustes"), "General").await.map_err(|e| e.to_string())?;
-        self.entrar(&en_ajustes(almacen::TITULO, "General"), almacen::TITULO).await.map_err(|e| e.to_string())
+        // Con el enlace se llega en un segundo. Si algún iOS deja de entenderlo, se va pulsando.
+        self.de_cero(AJUSTES, Some("prefs:root=General&path=STORAGE_MGMT")).await?;
+        if self.llega(almacen::TITULO, almacen::TITULO).await.map_err(|e| e.to_string())? {
+            return Ok(());
+        }
+        self.de_cero(AJUSTES, None).await?;
+        self.entrar(&en_ajustes("General", "Ajustes"), "General", false).await.map_err(|e| e.to_string())?;
+        self.entrar(&en_ajustes(almacen::TITULO, "General"), almacen::TITULO, false).await.map_err(|e| e.to_string())
     }
 
     /// Busca una app en la lista de Almacenamiento y abre su ficha. `false` si se ha parado o no está.
@@ -268,41 +323,54 @@ impl Telefono {
         if !self.ver().await?.elementos.iter().any(atras) {
             return Ok(());
         }
-        self.entrar(&Paso { app: AJUSTES.into(), debe_haber: vec![], boton: almacen::TITULO.into(), como: Como::Exacto }, almacen::TITULO).await
+        self.entrar(&Paso { app: AJUSTES.into(), debe_haber: vec![], boton: almacen::TITULO.into(), como: Como::Exacto, donde: None }, almacen::TITULO, false).await
     }
 
     async fn buscar_ficha(&mut self, nombre: &str, parar: &AtomicBool) -> Result<bool, String> {
         let fila = Paso { como: Como::Fila, ..en_ajustes(nombre, almacen::TITULO) };
         let mut visto = Almacen::default();
-        for _ in 0..140 {
+        let mut tapada = 0;
+        for _ in 0..200 {
             if parar.load(Ordering::Relaxed) {
                 return Ok(false);
             }
-            pausa(400).await;
-            match self.tocar(&fila).await {
-                Ok(()) => if self.llega(nombre, "").await.map_err(|e| e.to_string())? {
-                    return Ok(true);
-                } else {
-                    continue;
-                },
+            let p = self.ver().await.map_err(|e| e.to_string())?;
+            match p.decidir(&fila) {
                 Err(Parada::NoEsta(_)) => {}
+                Err(e @ (Parada::Repetido(_) | Parada::Apagado(_))) => return Err(e.to_string()),
                 // Asoma por un borde: se acerca un poco.
-                Err(Parada::Fuera(_) | Parada::Tapado(_)) => {
+                Err(Parada::Fuera(_)) => {
                     self.mover(0.15).await.map_err(|e| e.to_string())?;
                     continue;
                 }
-                Err(e @ (Parada::Conexion(_) | Parada::Repetido(_) | Parada::Apagado(_))) => return Err(e.to_string()),
-                Err(_) => continue,
+                Err(_) => {
+                    pausa(150).await;
+                    continue;
+                }
+                Ok(_) => {
+                    match self.tocar(&fila).await {
+                        Ok(()) if self.llega(nombre, "").await.map_err(|e| e.to_string())? => return Ok(true),
+                        Err(e @ Parada::Conexion(_)) => return Err(e.to_string()),
+                        Err(Parada::Tapado(_)) => {
+                            tapada += 1;
+                            // La primera vez suele ser que aún se mueve.
+                            if tapada > 1 {
+                                self.mover(0.15).await.map_err(|e| e.to_string())?;
+                            }
+                        }
+                        _ => pausa(100).await,
+                    }
+                    continue;
+                }
             }
-            let p = self.ver().await.map_err(|e| e.to_string())?;
             match visto.sumar(&p) {
                 Trozo::Fin => return Ok(false),
-                Trozo::Cargando => {}
+                Trozo::Cargando => pausa(300).await,
                 Trozo::Salto => self.mover(-0.3).await.map_err(|e| e.to_string())?,
                 Trozo::HayMas => if self.tocar(&en_ajustes(almacen::MOSTRAR, almacen::TITULO)).await.is_err() {
                     self.mover(0.2).await.map_err(|e| e.to_string())?;
                 },
-                Trozo::Sigue => self.mover(0.5).await.map_err(|e| e.to_string())?,
+                Trozo::Sigue => self.mover(0.43).await.map_err(|e| e.to_string())?,
             }
         }
         Ok(false)
@@ -317,11 +385,11 @@ impl Telefono {
             if parar.load(Ordering::Relaxed) {
                 return Ok(None);
             }
-            pausa(450).await;
+            pausa(80).await;
             let p = self.ver().await.map_err(|e| e.to_string())?;
             if p.app != AJUSTES || p.encima || !p.elementos.iter().any(|e| !e.boton && limpio(&e.texto) == almacen::TITULO) {
                 raras += 1;
-                if raras > 8 {
+                if raras > 14 {
                     return Err("La pantalla del iPhone ha cambiado y me he parado. No lo toques mientras lo analizo.".into());
                 }
                 continue;
@@ -337,15 +405,15 @@ impl Telefono {
             }
             match t {
                 Trozo::Fin => return Ok(Some(a)),
-                Trozo::Cargando if quietas > 60 => return Err("El iPhone tarda demasiado en calcular su espacio. Inténtalo otra vez.".into()),
+                Trozo::Cargando if quietas > 110 => return Err("El iPhone tarda demasiado en calcular su espacio. Inténtalo otra vez.".into()),
                 Trozo::Cargando => {}
-                _ if quietas > 12 => return Ok(Some(a)),
+                _ if quietas > 20 => return Ok(Some(a)),
                 Trozo::Salto => self.mover(-0.3).await.map_err(|e| e.to_string())?,
                 // Si el botón asoma tapado, se baja un poco más.
                 Trozo::HayMas => if self.tocar(&en_ajustes(almacen::MOSTRAR, almacen::TITULO)).await.is_err() {
                     self.mover(0.2).await.map_err(|e| e.to_string())?;
                 },
-                Trozo::Sigue => self.mover(0.5).await.map_err(|e| e.to_string())?,
+                Trozo::Sigue => self.mover(0.43).await.map_err(|e| e.to_string())?,
             }
         }
         Ok(Some(a))
@@ -356,7 +424,7 @@ impl Telefono {
         let m = self.medida;
         let (x, y) = (m.width / 2.0, m.height / 2.0);
         let d = m.height * cuanto.clamp(-0.6, 0.6) / 2.0;
-        self.tunel.hid(m, LOW_BANDWIDTH_BITRATE).await.map_err(fallo)?.drag((x, y + d), (x, y - d), 0.8).await.map_err(fallo)
+        self.tunel.hid(m, LOW_BANDWIDTH_BITRATE).await.map_err(fallo)?.drag((x, y + d), (x, y - d), 0.55).await.map_err(fallo)
     }
 
     pub async fn inicio(&mut self) -> Result<(), Parada> {

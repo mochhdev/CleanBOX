@@ -542,7 +542,7 @@ fn main() {
             secciones::quitar_duplicados, secciones::mirar_disco, secciones::ver_disco, secciones::ver_papelera, secciones::abrir_papelera,
             secciones::vaciar_papelera, secciones::quitar_de_papelera, secciones::permisos, secciones::novedades, secciones::pedir_permisos,
             secciones::recordar_permisos,
-            movil::iphone_estado, movil::iphone_confiar, movil::iphone_modo, movil::iphone_analizar, movil::iphone_parar, movil::iphone_medir, movil::iphone_limpiar,
+            movil::iphone_estado, movil::iphone_confiar, movil::iphone_modo, movil::iphone_analizar, movil::iphone_parar, movil::iphone_caches, movil::iphone_medir, movil::iphone_limpiar,
             #[cfg(not(windows))]
             secciones::listar_copias,
             #[cfg(not(windows))]

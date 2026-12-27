@@ -124,6 +124,7 @@
           <article class="tarjeta"><h2>Espacio libre</h2><p class="cifra"><span id="i-libre">–</span> <small id="i-total"></small></p><div class="barra"><i id="i-uso"></i></div><p class="nota">Lo que dice el iPhone en Almacenamiento.</p></article>
           <article class="tarjeta"><h2>En qué se va</h2><div class="reparto" id="i-reparto" aria-hidden="true"></div><div class="leyenda" id="i-leyenda"></div></article>
         </div>
+        <div class="atajos" id="i-atajos"></div>
         <h2>Dónde más puedes ganar espacio</h2>
         <div id="i-lista"></div>
       </div>
@@ -133,6 +134,7 @@
     <header class="fila"><div><h1>iPhone</h1><p id="j-estado" role="status">Las apps de tu iPhone y lo que ocupa cada una con sus datos.</p></div><button class="principal" id="j-analizar" hidden>Analizar</button></header>
     <div class="pestanas" data-grupo="iphone"></div>
     <div class="pestanas"><div class="opciones" role="group" aria-label="Qué apps ver"><button data-iuso="todas">Todas</button><button data-iuso="30">Más de 1 mes sin abrir</button><button data-iuso="90">3 meses</button><button data-iuso="nada">Sin fecha</button></div><div class="opciones" role="group" aria-label="Ordenar por"><button data-iorden="bytes">Tamaño</button><button data-iorden="uso">Último uso</button><button data-iorden="nombre">Nombre</button></div></div>
+    <p class="nota" id="j-aviso" hidden><b>«Eliminar para siempre» no tiene vuelta atrás.</b> En el iPhone no hay Papelera: la app y todo lo que guarda desaparecen.</p>
     <div class="lista" id="j-lista"></div>
     <footer><span class="aviso" data-isuma></span><button class="principal" data-irevisar disabled>Revisar</button></footer>
   </section>
@@ -164,6 +166,7 @@
   </section>
 </main>
 <dialog id="dialogo" aria-labelledby="d-titulo">
+  <i id="d-rueda" aria-hidden="true" hidden></i>
   <h2 id="d-titulo"></h2>
   <p id="d-texto"></p>
   <div id="d-lista"></div>
