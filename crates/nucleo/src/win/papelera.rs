@@ -79,6 +79,26 @@ fn cosa(ruta: &Path) -> Option<Cosa> {
     })
 }
 
+/// Dónde ha quedado en la Papelera de ese disco lo que se acaba de tirar desde `ruta`.
+pub(crate) fn donde_quedo(disco: &Path, ruta: &Path) -> Option<PathBuf> {
+    // SAFETY: devuelve un permiso fijo sobre uno mismo, que no hay que cerrar.
+    let p = disco.join(RECICLAJE).join(sistema::sid_de(unsafe { GetCurrentProcess() })?);
+    let hace_poco = |m: &fs::Metadata| m.modified().ok().and_then(|t| t.elapsed().ok()).is_none_or(|t| t.as_secs() < 300);
+    fs::read_dir(p)
+        .ok()?
+        .flatten()
+        // Las fichas son archivos de menos de 100 KB, y solo interesan las recién hechas.
+        .filter(|e| e.file_name().to_string_lossy().starts_with("$I") && e.metadata().is_ok_and(|m| m.is_file() && m.len() < 100_000 && hace_poco(&m)))
+        .filter_map(|e| {
+            let b = fs::read(e.path()).ok()?;
+            let cosa = e.path().with_file_name(format!("$R{}", &e.file_name().to_str()?[2..]));
+            let cuando = u64::from_le_bytes(b.get(16..24)?.try_into().ok()?);
+            (misma(Path::new(&ruta_original(&b)?), ruta) && fs::symlink_metadata(&cosa).is_ok()).then_some((cuando, cosa))
+        })
+        .max_by_key(|(t, _)| *t)
+        .map(|(_, r)| r)
+}
+
 /// `$R` y algo más. Con dos puntos sería una parte oculta de otro archivo.
 fn es_cosa(nombre: &str) -> bool {
     nombre.len() > 2 && nombre.starts_with("$R") && !nombre.contains(':')
@@ -87,6 +107,10 @@ fn es_cosa(nombre: &str) -> bool {
 /// El nombre que tenía, según su `$I`: versión, tamaño y fecha (8 bytes cada uno) y la ruta original.
 /// En la versión 1 la ruta ocupa siempre 260 letras; en la 2 (Windows 10 y 11) lleva delante cuántas son.
 fn nombre_original(b: &[u8]) -> Option<String> {
+    ruta_original(b)?.rsplit('\\').next().filter(|n| !n.is_empty()).map(String::from)
+}
+
+fn ruta_original(b: &[u8]) -> Option<String> {
     let letras = match u64::from_le_bytes(b.get(..8)?.try_into().ok()?) {
         1 => b.get(24..)?,
         2 => {
@@ -96,8 +120,7 @@ fn nombre_original(b: &[u8]) -> Option<String> {
         _ => return None,
     };
     let v: Vec<u16> = letras.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).take_while(|&c| c != 0).collect();
-    let ruta = String::from_utf16_lossy(&v);
-    ruta.rsplit('\\').next().filter(|n| !n.is_empty()).map(String::from)
+    Some(String::from_utf16_lossy(&v))
 }
 
 /// El `$I` de un `$R` de la Papelera de reciclaje, si sigue ahí. Al eliminar uno hay que quitar los dos.

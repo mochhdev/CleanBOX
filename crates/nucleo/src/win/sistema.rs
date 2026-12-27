@@ -107,7 +107,7 @@ const LARGO_MAX: usize = 259;
 const LARGO_PAPELERA: usize = 80;
 pub(crate) const DISCO_FIJO: u32 = 3;
 
-/// Mueve `ruta` a la Papelera de reciclaje. La ruta que devuelve va vacía: Windows no dice dónde queda.
+/// Mueve `ruta` a la Papelera de reciclaje y devuelve dónde ha quedado. Va vacía si no se encuentra.
 ///
 /// Windows borra del todo, sin fallar, lo que no puede ir a la Papelera. Por eso se comprueba antes
 /// y, si hay duda, no se toca nada. Si aun así Windows fuese a borrarlo, lo pregunta él en una ventana.
@@ -140,7 +140,7 @@ pub fn a_papelera(ruta: &Path) -> Result<PathBuf, String> {
     // SAFETY: `de` acaba en dos ceros y sigue vivo; el resto de punteros son nulos, que es válido.
     let r = unsafe { SHFileOperationW(&mut op) };
     if fs::symlink_metadata(&real).is_err() {
-        return Ok(PathBuf::new());
+        return Ok(crate::papelera::donde_quedo(&disco, &real).unwrap_or_default());
     }
     Err(match r {
         _ if op.fAnyOperationsAborted != 0 => "Windows lo ha cancelado.".into(),
@@ -293,11 +293,6 @@ fn conocida(g: &GUID) -> Option<PathBuf> {
 
 /// Los programas de Windows no tienen un identificador como los del Mac.
 pub fn id_de_app(_: &Path) -> Option<String> {
-    None
-}
-
-/// Windows no guarda en ningún sitio fiable cuándo se abrió un programa.
-pub fn ultimo_uso(_: &Path) -> Option<i64> {
     None
 }
 

@@ -24,6 +24,17 @@ fn main() {
         println!("a la Papelera {n}: {r:?}");
         ok(r.is_ok() && !d.join(n).exists(), "se lleva a la Papelera de reciclaje");
     }
+    // De ida y vuelta: a la Papelera de verdad y otra vez a su sitio.
+    let vuelta = d.join("vuelta.txt");
+    fs::write(&vuelta, "ida y vuelta").unwrap();
+    let ino = nucleo::meta::identidad(&vuelta).unwrap().1;
+    let quedo = sistema::a_papelera(&vuelta).unwrap_or_default();
+    println!("ha quedado en {quedo:?}");
+    let ida = nucleo::limpiar::Ida { de: vuelta.clone(), a: quedo, ino };
+    let r = nucleo::devolver::devolver(&casa, &nucleo::discos::todos(), &ida);
+    println!("devolver: {r:?}");
+    ok(r.is_ok() && fs::read_to_string(&vuelta).is_ok_and(|t| t == "ida y vuelta"), "devuelve a su sitio lo de la Papelera de reciclaje");
+    ok(papelera::mirar(&casa).is_some_and(|v| v.iter().all(|c| c.nombre != "vuelta.txt")), "y ya no sale en la Papelera");
     let v = papelera::mirar(&casa).unwrap_or_default();
     println!("{:?}", v.iter().map(|c| (&c.nombre, c.bytes)).collect::<Vec<_>>());
     let uno = v.iter().find(|c| c.nombre == "uno.txt");
@@ -113,6 +124,8 @@ fn main() {
     }
 
     let t = Instant::now();
+    println!("con fecha de uso: {}", v.iter().filter(|a| a.ultimo_uso.is_some()).count());
+    println!("análisis de Defender, un minuto como mucho: {:?}", virus::analizar(Duration::from_secs(60)));
     println!("defensa: {:?} en {:?}", virus::estado(), t.elapsed());
     println!("{}", if mal == 0 { "EQUIPO CORRECTO".into() } else { format!("{mal} fallos") });
     std::process::exit(mal.min(1));

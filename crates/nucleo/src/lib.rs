@@ -11,13 +11,12 @@ pub mod copias;
 pub mod datos;
 #[cfg_attr(windows, path = "win/desinstalar.rs")]
 pub mod desinstalar;
-#[cfg(not(windows))]
 pub mod devolver;
 pub mod discos;
 pub mod duplicados;
 #[cfg_attr(windows, path = "win/espacio.rs")]
 pub mod espacio;
-#[cfg(not(windows))]
+#[cfg_attr(windows, path = "win/huerfanos.rs")]
 pub mod huerfanos;
 pub mod limpiar;
 pub mod mapa;
@@ -35,5 +34,8 @@ pub mod proyectos;
 #[cfg_attr(target_os = "macos", path = "mac.rs")]
 #[cfg_attr(windows, path = "win/sistema.rs")]
 pub mod sistema;
+#[cfg(windows)]
+#[path = "win/uso.rs"]
+pub mod uso;
 #[cfg_attr(windows, path = "win/virus.rs")]
 pub mod virus;

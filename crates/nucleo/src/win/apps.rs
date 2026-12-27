@@ -12,7 +12,7 @@ use windows_sys::Win32::Foundation::{GetLastError, ERROR_CANCELLED, ERROR_FILE_N
 use windows_sys::Win32::Storage::FileSystem::{FILE_FLAG_BACKUP_SEMANTICS, FILE_WRITE_DATA};
 use windows_sys::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE};
 use windows_sys::Win32::System::Registry::{
-    RegCloseKey, RegEnumKeyExW, RegGetValueW, RegOpenKeyExW, HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_32KEY, KEY_WOW64_64KEY,
+    RegCloseKey, RegEnumKeyExW, RegEnumValueW, RegGetValueW, RegOpenKeyExW, HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, REG_BINARY, KEY_WOW64_32KEY, KEY_WOW64_64KEY,
     RRF_RT_REG_DWORD, RRF_RT_REG_SZ,
 };
 use windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW;
@@ -38,6 +38,8 @@ pub struct App {
     pub bytes: Option<u64>,
     /// Segundos desde 1970.
     pub instalada: Option<i64>,
+    /// La última vez que se abrió desde el escritorio o el menú Inicio, si Windows lo ha apuntado.
+    pub ultimo_uso: Option<i64>,
     pub de_tienda: bool,
     /// Está instalada para todos los usuarios: Windows pedirá permiso de administrador.
     pub pide_admin: bool,
@@ -45,6 +47,14 @@ pub struct App {
     /// Para qué sirve, si está en el catálogo.
     pub para: Option<String>,
     pub orden: Desinstalador,
+}
+
+impl App {
+    /// El nombre de una app de Microsoft Store sin su versión, que es el de su carpeta de datos.
+    pub fn familia(&self) -> Option<String> {
+        let Desinstalador::Tienda(n) = &self.orden else { return None };
+        familia(n).map(|(a, b)| format!("{a}_{b}"))
+    }
 }
 
 /// Cómo se quita.
@@ -65,7 +75,6 @@ pub struct Detalle {
     pub tipo: Option<&'static str>,
     pub fabricante: Option<String>,
     pub version: Option<String>,
-    /// Windows no lo apunta de forma fiable: siempre vacío.
     pub ultimo_uso: Option<i64>,
 }
 
@@ -117,6 +126,10 @@ pub fn listar() -> Vec<App> {
         }
     }
     v.extend(de_tienda(&avisos));
+    let usos = crate::uso::Usos::leer();
+    for a in &mut v {
+        a.ultimo_uso = usos.de(&a.nombre, a.carpeta.as_deref(), a.familia().as_deref());
+    }
     v.sort_by_key(|a| a.nombre.to_lowercase());
     v
 }
@@ -130,6 +143,7 @@ fn app(sitio: Sitio, clave: &str, e: Entrada, avisos: &Avisos) -> App {
         carpeta: carpeta(e.lugar.as_deref(), &orden),
         bytes: e.kb.filter(|k| *k > 0).map(|k| u64::from(k) * 1024),
         instalada: e.fecha.as_deref().and_then(fecha),
+        ultimo_uso: None,
         de_tienda: false,
         pide_admin: sitio != Sitio::Usuario,
         avisos: avisos.de(&e.nombre),
@@ -160,7 +174,7 @@ fn es(mio: &str, nombre: &str) -> bool {
 }
 
 pub fn detalle(a: &App) -> Detalle {
-    Detalle { tipo: None, fabricante: a.fabricante.clone(), version: a.version.clone(), ultimo_uso: None }
+    Detalle { tipo: None, fabricante: a.fabricante.clone(), version: a.version.clone(), ultimo_uso: a.ultimo_uso }
 }
 
 /// Qué pasa al cerrar un programa. Si no se conoce, se dice.
@@ -348,7 +362,7 @@ pub(crate) fn powershell(texto: &'static str, argumento: Option<&str>, limite: D
 // ---------- Registro
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Sitio {
+pub(crate) enum Sitio {
     Usuario,
     Equipo,
     /// Los programas de 32 bits se apuntan aparte.
@@ -365,7 +379,7 @@ impl Sitio {
     }
 }
 
-struct Clave(HKEY);
+pub(crate) struct Clave(HKEY);
 
 impl Drop for Clave {
     fn drop(&mut self) {
@@ -375,7 +389,7 @@ impl Drop for Clave {
 }
 
 impl Clave {
-    fn abrir(sitio: Sitio, ruta: &str) -> Result<Clave, u32> {
+    pub(crate) fn abrir(sitio: Sitio, ruta: &str) -> Result<Clave, u32> {
         let (raiz, vista) = match sitio {
             Sitio::Usuario => (HKEY_CURRENT_USER, 0),
             Sitio::Equipo => (HKEY_LOCAL_MACHINE, KEY_WOW64_64KEY),
@@ -389,7 +403,26 @@ impl Clave {
         }
     }
 
-    fn subclaves(&self) -> Vec<String> {
+    /// Los valores que guardan datos sin formato, con su nombre. Los de más de 4 KB no interesan.
+    pub(crate) fn binarios(&self) -> Vec<(String, Vec<u8>)> {
+        let mut v = Vec::new();
+        for i in 0.. {
+            let (mut b, mut n) = (vec![0u16; 16_384], 16_384u32);
+            let (mut d, mut m, mut tipo) = (vec![0u8; 4096], 4096u32, 0u32);
+            // SAFETY: se pasan los tamaños reales de `b` y `d`; lo demás es opcional.
+            match unsafe { RegEnumValueW(self.0, i, b.as_mut_ptr(), &mut n, std::ptr::null(), &mut tipo, d.as_mut_ptr(), &mut m) } {
+                ERROR_SUCCESS if tipo == REG_BINARY => {
+                    d.truncate(m as usize);
+                    v.push((texto_de(&b), d));
+                }
+                ERROR_SUCCESS | ERROR_MORE_DATA => {}
+                _ => break,
+            }
+        }
+        v
+    }
+
+    pub(crate) fn subclaves(&self) -> Vec<String> {
         let mut v = Vec::new();
         for i in 0.. {
             // El nombre de una clave tiene como mucho 255 letras.
@@ -633,6 +666,7 @@ fn de_tienda(avisos: &Avisos) -> Vec<App> {
                 carpeta: Some(PathBuf::from(p.carpeta)).filter(|c| propia(c)),
                 bytes: None,
                 instalada: None,
+                ultimo_uso: None,
                 de_tienda: true,
                 pide_admin: false,
                 avisos: avisos.de(&nombre),

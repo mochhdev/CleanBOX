@@ -103,6 +103,9 @@
     await enResumen("Archivos grandes", /de más de 100 MB[^]*0,2 GB/); await espera(() => !q("#v-archivos").hidden && !q("#a-buscar").disabled && q("#a-lista .cache"), "Ver lleva a los archivos");
     await di(q("#a-lista").innerText.replace(/\n+/g, " | "));
     await ok(!q("#a-lista input:checked") && !fila("#a-lista", "peli.mov") && !fila("#a-lista", "Codex").querySelector("input"), "archivos: nada marcado, filtra por tamaño y respeta Codex");
+    q("[data-min='50']").click(); await ok(/Guardado el|guardado el|Último uso/.test(fila("#a-lista", "vieja.bin").innerText), "archivos: dice cuándo se usó");
+    q("[data-hace='365']").click(); await ok(fila("#a-lista", "vieja.bin") && document.querySelectorAll("#a-lista .cache").length === 1, "archivos: filtra los que llevan más de un año sin usar"); q("[data-hace='0']").click();
+    q("[data-fila=uso]").click(); await ok(/vieja\.bin/.test(q("#a-lista .cache").innerText), "archivos: ordena por último uso"); q("[data-fila=bytes]").click(); await ok(!/vieja\.bin/.test(q("#a-lista .cache").innerText), "archivos: vuelve a ordenar por tamaño");
     q("[data-min='50']").click(); fila("#a-lista", "peli.mov").querySelector("input").click();
     q("[data-min='100']").click(); await ok(q("#a-quitar").disabled, "lo que deja de verse se desmarca");
     q("[data-min='50']").click(); fila("#a-lista", "peli.mov").querySelector("input").click(); q("#a-quitar").click();

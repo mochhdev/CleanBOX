@@ -14,9 +14,7 @@ use nucleo::meta::canonica;
 use nucleo::permisos::{self, Estado as Acceso, Permiso, PERMISOS};
 use nucleo::procesos::{self, Programa};
 use nucleo::proteger::{self as proteccion, Proteccion};
-#[cfg(not(windows))]
 use nucleo::devolver::{self, Fallo};
-#[cfg(not(windows))]
 use nucleo::huerfanos::{self, Huerfano};
 #[cfg(not(windows))]
 use nucleo::{copias, virus};
@@ -50,7 +48,6 @@ pub struct Vistos {
     duplicados: Mutex<Vec<duplicados::Grupo>>,
     mapa: Mutex<Option<mapa::Nodo>>,
     papelera: Mutex<HashMap<String, papelera::Cosa>>,
-    #[cfg(not(windows))]
     huerfanos: Mutex<HashMap<String, Huerfano>>,
     #[cfg(not(windows))]
     amenazas: Mutex<HashMap<String, Amenaza>>,
@@ -96,6 +93,10 @@ pub struct Encontrado {
     carpeta: &'static str,
     bytes: u64,
     modificado: i64,
+    /// Cuándo se abrió por última vez, si el sistema lo ha apuntado.
+    abierto: Option<i64>,
+    /// La fecha más reciente que se conoce: abrirlo, cambiarlo o llegar a su carpeta.
+    ultimo: i64,
     biblioteca: bool,
     nube: bool,
     protegida: Option<String>,
@@ -113,11 +114,18 @@ pub async fn buscar_archivos(app: AppHandle) -> Res<Encontrados> {
         let casa = casa(&app)?;
         let ps = protecciones(&casa)?;
         let b = archivos::buscar(&casa, GRANDE_MIN);
+        #[cfg(windows)]
+        let recientes = nucleo::uso::Recientes::leer(&casa);
         let lista = b
             .archivos
             .iter()
             .map(|a| {
                 let r = &a.huella.ruta;
+                #[cfg(not(windows))]
+                let (abierto, llega) = sistema::uso_de_archivo(r);
+                #[cfg(windows)]
+                let (abierto, llega) = (std::fs::symlink_metadata(r).ok().and_then(|m| recientes.de(r, m.len())), None);
+                let creado = std::fs::symlink_metadata(r).ok().and_then(|m| m.created().ok()?.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs() as i64);
                 Encontrado {
                     id: clave(r),
                     nombre: r.file_name().unwrap_or_default().to_string_lossy().into_owned(),
@@ -125,6 +133,8 @@ pub async fn buscar_archivos(app: AppHandle) -> Res<Encontrados> {
                     carpeta: a.carpeta,
                     bytes: a.bytes,
                     modificado: a.modificado,
+                    abierto,
+                    ultimo: [abierto, llega, creado].into_iter().flatten().fold(a.modificado, i64::max),
                     biblioteca: a.biblioteca,
                     nube: sistema::en_icloud(r),
                     protegida: quien(r, &casa, &ps),
@@ -397,7 +407,6 @@ pub async fn desinstalar_app(app: AppHandle, id: String, restos: Vec<String>, mo
 
 // ---------- Restos de apps que ya no están
 
-#[cfg(not(windows))]
 #[derive(Serialize)]
 pub struct HuerfanoVisto {
     id: String,
@@ -421,7 +430,20 @@ fn huerfanos_de(casa: &Path) -> Res<Vec<Huerfano>> {
     Ok(huerfanos::buscar(casa, &ids))
 }
 
-#[cfg(not(windows))]
+/// Los que CleanBOX ha visto instalados o ha ayudado a quitar, y ya no están.
+#[cfg(windows)]
+fn huerfanos_de(casa: &Path) -> Res<Vec<Huerfano>> {
+    let hay = win::apuntadas(casa);
+    if hay.is_empty() {
+        return Err("Windows no da la lista de programas instalados, y sin ella no se puede saber qué sobra.".into());
+    }
+    let datos = Datos::en(casa);
+    let mut vistos = datos.recordar_vistos(&hay)?;
+    let quitadas = datos.historial()?.into_iter().filter(|l| l.tipo == Tipo::Apps).flat_map(|l| l.hechos).filter(|h| h.estado == Estado::Hecho);
+    vistos.extend(quitadas.map(|h| nucleo::datos::Visto { nombre: h.nombre, ..Default::default() }));
+    Ok(huerfanos::buscar(casa, &vistos, &hay))
+}
+
 #[tauri::command]
 pub async fn buscar_restos(app: AppHandle) -> Res<Vec<HuerfanoVisto>> {
     aparte(move || {
@@ -447,7 +469,6 @@ pub async fn buscar_restos(app: AppHandle) -> Res<Vec<HuerfanoVisto>> {
     .await
 }
 
-#[cfg(not(windows))]
 #[tauri::command]
 pub async fn quitar_restos(app: AppHandle, ids: Vec<String>, modo: Modo, entiendo: bool, canal: Channel<Hecho>) -> Res<Limpieza> {
     aparte(move || {
@@ -455,7 +476,7 @@ pub async fn quitar_restos(app: AppHandle, ids: Vec<String>, modo: Modo, entiend
         let casa = casa(&app)?;
         let ps = protecciones(&casa)?;
         // Se vuelve a mirar: puede que la app se haya instalado de nuevo mientras tanto.
-        let siguen: Vec<String> = huerfanos_de(&casa)?.into_iter().map(|h| h.id).collect();
+        let siguen = huerfanos_de(&casa)?;
         let vistos = app.state::<Vistos>();
         let mut lista = tomar(&vistos.huerfanos)?;
         anotar(&casa, Tipo::Restos, modo, &canal, |hecho| {
@@ -463,7 +484,7 @@ pub async fn quitar_restos(app: AppHandle, ids: Vec<String>, modo: Modo, entiend
                 let Some(h) = lista.remove(id) else { continue };
                 for r in &h.restos {
                     let nombre = corta(&casa, &r.huella.ruta);
-                    let vale = |p: &Path| siguen.contains(id) && apps::restos(&casa, id).iter().any(|x| x.huella.ruta == p);
+                    let vale = |p: &Path| siguen.iter().any(|s| s.id == *id && s.restos.iter().any(|x| x.huella.ruta == p));
                     hecho(con_sistema(&casa, |s| quitar_uno(&nombre, &r.huella, &ps, modo, s, &vale)))?;
                 }
             }
@@ -667,7 +688,6 @@ pub async fn quitar_virus(app: AppHandle, ids: Vec<String>, modo: Modo, entiendo
 
 // ---------- Deshacer
 
-#[cfg(not(windows))]
 #[derive(Serialize)]
 pub struct Devuelto {
     historial: Vec<Limpieza>,
@@ -675,7 +695,6 @@ pub struct Devuelto {
     fallos: Vec<(String, String)>,
 }
 
-#[cfg(not(windows))]
 /// Devuelve a su sitio lo que una limpieza mandó a la Papelera: todo, o solo la línea `cual`.
 #[tauri::command]
 pub async fn devolver(app: AppHandle, momento: u64, cual: Option<usize>) -> Res<Devuelto> {
@@ -684,9 +703,13 @@ pub async fn devolver(app: AppHandle, momento: u64, cual: Option<usize>) -> Res<
         let _turno = turno()?;
         let datos = Datos::en(&casa);
         let mut bases = vec![casa.clone()];
+        #[cfg(not(windows))]
         if casa_falsa().is_none() {
             bases.push("/Applications".into());
         }
+        // En Windows lo borrado puede venir de cualquier disco.
+        #[cfg(windows)]
+        bases.extend(if casa_falsa().is_none() { nucleo::discos::todos() } else { nucleo::discos::otros(&casa) });
         let (mut bien, mut fallos) = (0, vec![]);
         datos.corregir(momento, |l| {
             for (_, h) in l.hechos.iter_mut().enumerate().filter(|(n, h)| cual.map_or(true, |c| c == *n) && !h.idas.is_empty()) {
@@ -698,7 +721,7 @@ pub async fn devolver(app: AppHandle, momento: u64, cual: Option<usize>) -> Res<
                     }
                     Err(Fallo::Perdido) => {
                         perdidos += 1;
-                        fallos.push((h.nombre.clone(), "Ya no está en la Papelera.".to_string()));
+                        fallos.push((h.nombre.clone(), if cfg!(windows) { "Ya no está en la Papelera de reciclaje." } else { "Ya no está en la Papelera." }.to_string()));
                         false
                     }
                     Err(Fallo::Ahora(m)) => {

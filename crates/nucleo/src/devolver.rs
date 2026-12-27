@@ -2,7 +2,6 @@
 use crate::limpiar::{sin_enlaces, Ida};
 use std::fs;
 use std::io::ErrorKind;
-use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, PartialEq)]
@@ -20,8 +19,8 @@ pub fn devolver(usuario: &Path, bases: &[PathBuf], ida: &Ida) -> Result<(), Fall
     if !crate::papelera::dentro(usuario, &ida.a) || ida.de.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
         return no("Su sitio original no es válido.");
     }
-    match fs::symlink_metadata(&ida.a) {
-        Ok(m) if m.ino() != ida.ino => return Err(Fallo::Perdido),
+    match crate::meta::identidad(&ida.a) {
+        Ok((_, ino)) if ino != ida.ino => return Err(Fallo::Perdido),
         Ok(_) => {}
         Err(e) if e.kind() == ErrorKind::NotFound => return Err(Fallo::Perdido),
         Err(_) => return no(SIN_ACCESO),
@@ -36,15 +35,26 @@ pub fn devolver(usuario: &Path, bases: &[PathBuf], ida: &Ida) -> Result<(), Fall
         return no("La carpeta donde estaba ha cambiado.");
     }
     fs::create_dir_all(padre).map_err(|e| Fallo::Ahora(format!("No se puede crear la carpeta donde estaba: {e}")))?;
+    // Su ficha en la Papelera de reciclaje: sin ella, Windows enseñaría algo que ya no está.
+    #[cfg(windows)]
+    let ficha = crate::papelera::pareja(&ida.a);
     mover(&ida.a, &ida.de).map_err(|e| {
         Fallo::Ahora(match e.kind() {
             ErrorKind::PermissionDenied => SIN_ACCESO.into(),
             ErrorKind::AlreadyExists => "Ya hay otro en su sitio. Este se queda en la Papelera.".into(),
             _ => format!("No se puede devolver: {e}"),
         })
-    })
+    })?;
+    #[cfg(windows)]
+    if let Some(f) = ficha {
+        let _ = fs::remove_file(f);
+    }
+    Ok(())
 }
 
+#[cfg(windows)]
+const SIN_ACCESO: &str = "Windows no deja sacarlo de la Papelera de reciclaje. Ábrela en el Explorador y pulsa Restaurar.";
+#[cfg(not(windows))]
 const SIN_ACCESO: &str = "macOS no deja sacarlo de la Papelera. Da «Acceso total al disco» a CleanBOX, o usa «Sacar de la Papelera» en Finder.";
 
 /// Mueve sin pisar nunca lo que haya en el destino.
@@ -56,7 +66,14 @@ fn mover(a: &Path, de: &Path) -> std::io::Result<()> {
     // SAFETY: las dos rutas acaban en cero.
     if unsafe { libc::renamex_np(a.as_ptr(), de.as_ptr(), libc::RENAME_EXCL) } == 0 { Ok(()) } else { Err(std::io::Error::last_os_error()) }
 }
-#[cfg(not(target_os = "macos"))]
+#[cfg(windows)]
+fn mover(a: &Path, de: &Path) -> std::io::Result<()> {
+    let ancha = |p: &Path| crate::sistema::ancho(p).ok_or_else(|| std::io::Error::other("el nombre no es válido"));
+    let (a, de) = (ancha(a)?, ancha(de)?);
+    // SAFETY: las dos rutas acaban en cero. Sin opciones: ni pisa lo que haya ni copia entre discos.
+    if unsafe { windows_sys::Win32::Storage::FileSystem::MoveFileExW(a.as_ptr(), de.as_ptr(), 0) } != 0 { Ok(()) } else { Err(std::io::Error::last_os_error()) }
+}
+#[cfg(not(any(target_os = "macos", windows)))]
 fn mover(a: &Path, de: &Path) -> std::io::Result<()> {
     fs::rename(a, de)
 }

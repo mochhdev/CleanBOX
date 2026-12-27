@@ -21,6 +21,7 @@ una() { p "Applications/$1.app/Contents" 3; echo "<?xml version=\"1.0\"?><plist 
 una Vieja; una Falsa; una Ajena; p $L/com.prueba.Vieja 2; p "Library/Application Support/com.prueba.Vieja" 2; p $L/com.prueba.ViejaOtra 2
 mkdir "$H/Applications/Falsa.app/Contents/MacOS"; echo 'fn main(){std::thread::sleep(std::time::Duration::from_secs(60))}' | rustc -o "$H/Applications/Falsa.app/Contents/MacOS/Falsa" - || exit 1; "$H/Applications/Falsa.app/Contents/MacOS/Falsa" 60 & falsa=$!
 chmod 555 "$H/Applications/Ajena.app"; trap 'kill $falsa 2>/dev/null; chmod -R u+w "$H"; rm -rf "$H"' EXIT
+dd if=/dev/zero of="$H/Documents/vieja.bin" bs=1048576 count=55 2>/dev/null; touch -t 202301010000 "$H/Documents/vieja.bin"
 # Un proyecto recreable, una carpeta "bin" que no lo es y un archivo repetido.
 p Proyectos/web/node_modules 8; echo '{}' > "$H/Proyectos/web/package.json"; p Proyectos/scripts/bin 8
 for f in "Documents/tema.bin" "Downloads/tema (1).bin"; do dd if=/dev/zero of="$H/$f" bs=1048576 count=3 2>/dev/null; done

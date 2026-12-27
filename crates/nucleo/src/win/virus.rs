@@ -1,4 +1,4 @@
-//! Qué antivirus protege el equipo. Solo mira: el análisis lo hace el usuario en Seguridad de Windows.
+//! Qué antivirus protege el equipo. El análisis lo hace Microsoft Defender.
 use crate::apps::{abrir, de_pruebas, powershell};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -89,6 +89,19 @@ fn entender(json: &str) -> Defensa {
         },
         None => Defensa::default(),
     }
+}
+
+/// Pide a Microsoft Defender un análisis rápido, espera a que acabe y devuelve cuántas amenazas ha visto.
+/// Lo que encuentra lo aparta él, como siempre.
+pub fn analizar(limite: Duration) -> Result<u32, String> {
+    const ORDEN: &str = "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; $i=(Get-Date).AddSeconds(-1); \
+Start-MpScan -ScanType QuickScan; @(Get-MpThreatDetection | Where-Object { $_.InitialDetectionTime -ge $i }).Count";
+    if de_pruebas() {
+        return Err("En las pruebas no se analiza el equipo.".into());
+    }
+    powershell(ORDEN, None, limite)
+        .and_then(|t| t.trim().parse().ok())
+        .ok_or_else(|| "Microsoft Defender no ha podido hacer el análisis desde aquí. Puedes hacerlo en Seguridad de Windows.".into())
 }
 
 /// Abre Seguridad de Windows en la parte de virus.

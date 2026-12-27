@@ -116,6 +116,15 @@ fn apuntar_foto(v: &mut Vec<Foto>, nueva: Foto) -> Option<Foto> {
     base
 }
 
+/// Un programa de Windows que ha estado instalado: si se va, sirve para reconocer lo que deja.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Visto {
+    pub nombre: String,
+    pub fabricante: Option<String>,
+    /// La de las apps de Microsoft Store.
+    pub familia: Option<String>,
+}
+
 pub struct Datos(PathBuf);
 
 impl Datos {
@@ -130,6 +139,23 @@ impl Datos {
 
     pub fn guardar_preferencias(&self, p: &Preferencias) -> Result<(), String> {
         self.guardar("preferencias.json", p)
+    }
+
+    /// Suma estos programas a los que ya se han visto instalados y devuelve todos.
+    pub fn recordar_vistos(&self, nuevos: &[Visto]) -> Result<Vec<Visto>, String> {
+        let mut v: Vec<Visto> = self.leer("programas.json").unwrap_or_default();
+        let antes = v.len();
+        for n in nuevos {
+            if !v.contains(n) {
+                v.push(n.clone());
+            }
+        }
+        if v.len() != antes {
+            let sobran = v.len().saturating_sub(2000);
+            v.drain(..sobran);
+            self.guardar("programas.json", &v)?;
+        }
+        Ok(v)
     }
 
     /// La más reciente, primero.

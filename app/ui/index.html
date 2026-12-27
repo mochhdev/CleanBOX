@@ -43,6 +43,7 @@
   <section id="v-archivos" hidden>
     <header class="fila"><div><h1>Archivos</h1><p id="a-estado" role="status" data-win="Busca en Descargas, Escritorio, Documentos, Vídeos y Música.">Busca en Descargas, Escritorio, Documentos, Películas y Música.</p></div><button class="principal" id="a-buscar">Buscar</button></header>
     <div class="pestanas" data-grupo="archivos"><div class="opciones" role="group" aria-label="Tamaño mínimo" id="a-min"><button data-min="50">Más de 50 MB</button><button data-min="100">100 MB</button><button data-min="500">500 MB</button><button data-min="1000">1 GB</button></div></div>
+    <div class="pestanas"><div class="opciones" role="group" aria-label="Cuánto hace que no se usan"><button data-hace="0">Cualquier fecha</button><button data-hace="30">Más de 1 mes sin usar</button><button data-hace="180">6 meses</button><button data-hace="365">1 año</button></div><div class="opciones" role="group" aria-label="Ordenar archivos por"><button data-fila="bytes">Tamaño</button><button data-fila="uso">Último uso</button></div></div>
     <div class="lista" id="a-lista"></div>
     <footer><div class="opciones" role="group" aria-label="Qué hacer con lo marcado"><button data-modo="papelera" aria-pressed="true">Papelera</button><button data-modo="definitivo" aria-pressed="false">Eliminar del todo</button></div><span class="aviso destino"></span><output id="a-suma">0,0 GB</output><button class="principal" id="a-quitar" disabled>Revisar</button></footer>
   </section>
@@ -64,18 +65,18 @@
   </section>
   <section id="v-apps" hidden>
     <header class="fila"><div><h1>Apps</h1><p id="p-estado" role="status" data-win="Desinstala los programas que ya no uses.">Quita una app y lo que deja guardado.</p></div><button id="p-actualizar">Actualizar</button></header>
-    <div class="pestanas" data-grupo="apps" data-solo="mac"></div>
-    <div class="pestanas"><div class="opciones" role="group" aria-label="Qué apps ver" data-solo="mac"><button data-uso="todas">Todas</button><button data-uso="30">Más de 1 mes sin abrir</button><button data-uso="90">3 meses</button><button data-uso="nada">Sin fecha</button></div><div class="opciones" role="group" aria-label="Ordenar por"><button data-orden="bytes">Tamaño</button><button data-orden="uso" data-solo="mac">Último uso</button><button data-orden="nombre">Nombre</button></div></div>
+    <div class="pestanas" data-grupo="apps"></div>
+    <div class="pestanas"><div class="opciones" role="group" aria-label="Qué apps ver"><button data-uso="todas">Todas</button><button data-uso="30">Más de 1 mes sin abrir</button><button data-uso="90">3 meses</button><button data-uso="nada">Sin fecha</button></div><div class="opciones" role="group" aria-label="Ordenar por"><button data-orden="bytes">Tamaño</button><button data-orden="uso">Último uso</button><button data-orden="nombre">Nombre</button></div></div>
     <div class="desliza" id="p-lista"></div>
   </section>
   <section id="v-restos" hidden>
-    <header class="fila"><div><h1>Apps</h1><p id="o-estado" role="status">Carpetas que dejaron apps que ya no están en este Mac.</p></div><button class="principal" id="o-buscar">Buscar</button></header>
-    <div class="pestanas" data-grupo="apps" data-solo="mac"></div>
+    <header class="fila"><div><h1>Apps</h1><p id="o-estado" role="status" data-win="Carpetas que dejaron programas que ya no están en este equipo.">Carpetas que dejaron apps que ya no están en este Mac.</p></div><button class="principal" id="o-buscar">Buscar</button></header>
+    <div class="pestanas" data-grupo="apps"></div>
     <div class="lista" id="o-lista"></div>
     <footer><div class="opciones" role="group" aria-label="Qué hacer con lo marcado"><button data-modo="papelera" aria-pressed="true">Papelera</button><button data-modo="definitivo" aria-pressed="false">Eliminar del todo</button></div><span class="aviso destino"></span><output id="o-suma">0,0 GB</output><button class="principal" id="o-quitar" disabled>Revisar</button></footer>
   </section>
   <section id="v-virus" hidden>
-    <header class="fila"><div><h1>Virus</h1><p id="x-estado" role="status" data-win="Mira cómo está el antivirus de este equipo.">Compara tus apps, tus descargas y lo que se abre solo con las reglas de virus de Apple.</p></div><button class="principal" id="x-buscar" data-solo="mac">Buscar</button></header>
+    <header class="fila"><div><h1>Virus</h1><p id="x-estado" role="status" data-win="Mira cómo está el antivirus de este equipo.">Compara tus apps, tus descargas y lo que se abre solo con las reglas de virus de Apple.</p></div><button class="principal" id="x-buscar">Buscar</button></header>
     <div class="lista" id="x-lista"></div>
     <footer data-solo="mac"><div class="opciones" role="group" aria-label="Qué hacer con lo marcado"><button data-modo="papelera" aria-pressed="true">Papelera</button><button data-modo="definitivo" aria-pressed="false">Eliminar del todo</button></div><span class="aviso destino"></span><output id="x-suma">0 marcados</output><button class="principal" id="x-quitar" disabled>Revisar</button></footer>
   </section>

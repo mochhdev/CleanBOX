@@ -26,6 +26,8 @@ pub struct Programada {
     bytes: Option<u64>,
     de_tienda: bool,
     pide_admin: bool,
+    ultimo_uso: Option<i64>,
+    familia: Option<String>,
     avisos: Vec<String>,
     para: Option<String>,
     real: Option<App>,
@@ -42,6 +44,8 @@ impl From<App> for Programada {
             bytes: a.bytes,
             de_tienda: a.de_tienda,
             pide_admin: a.pide_admin,
+            ultimo_uso: a.ultimo_uso,
+            familia: a.familia(),
             avisos: a.avisos.clone(),
             para: a.para.clone(),
             real: Some(a),
@@ -91,6 +95,8 @@ fn instaladas(casa: &Path) -> Vec<Programada> {
                 bytes: None,
                 de_tienda: false,
                 pide_admin: false,
+                ultimo_uso: v["usado"].as_i64(),
+                familia: None,
                 avisos: vec![],
                 para: None,
                 real: None,
@@ -99,10 +105,19 @@ fn instaladas(casa: &Path) -> Vec<Programada> {
         .collect()
 }
 
+fn vistos_de(v: &[Programada]) -> Vec<nucleo::datos::Visto> {
+    v.iter().map(|a| nucleo::datos::Visto { nombre: a.nombre.clone(), fabricante: a.fabricante.clone(), familia: a.familia.clone() }).collect()
+}
+
+/// Los programas que hay ahora.
+pub(super) fn apuntadas(casa: &Path) -> Vec<nucleo::datos::Visto> {
+    vistos_de(&instaladas(casa))
+}
+
 #[derive(Serialize)]
 pub struct Instalada {
     id: String,
-    /// Windows no lo apunta de forma fiable.
+    /// Segundos desde 1970. Windows no siempre lo sabe.
     ultimo_uso: Option<i64>,
     nombre: String,
     con_finder: bool,
@@ -119,11 +134,13 @@ pub async fn listar_apps(app: AppHandle) -> Res<Vec<Instalada>> {
         let casa = casa(&app)?;
         let ps = protecciones(&casa)?;
         let v = instaladas(&casa);
+        // Para reconocer después lo que dejen. Si no se puede apuntar, la lista sirve igual.
+        let _ = Datos::en(&casa).recordar_vistos(&vistos_de(&v));
         let lista = v
             .iter()
             .map(|a| Instalada {
                 id: a.id.clone(),
-                ultimo_uso: None,
+                ultimo_uso: a.ultimo_uso,
                 nombre: a.nombre.clone(),
                 con_finder: false,
                 avisos: a.avisos.clone(),
@@ -165,7 +182,7 @@ pub async fn detalle_app(app: AppHandle, id: String) -> Res<DetalleApp> {
             tipo: a.de_tienda.then_some("App de Microsoft Store"),
             fabricante: a.fabricante,
             version: a.version,
-            ultimo_uso: None,
+            ultimo_uso: a.ultimo_uso,
             donde: a.carpeta.map_or_else(|| "Windows no lo dice".into(), |c| corta(&casa, &c)),
         })
     })
@@ -296,6 +313,12 @@ fn quitar_inventada(casa: &Path, nombre: &str) -> Res<()> {
 #[tauri::command]
 pub async fn estado_defensa() -> Res<virus::Defensa> {
     aparte(|| Ok(virus::estado())).await
+}
+
+/// Puede tardar varios minutos. No impide usar el resto de la app.
+#[tauri::command]
+pub async fn analizar_defensa() -> Res<u32> {
+    aparte(|| virus::analizar(Duration::from_secs(40 * 60))).await
 }
 
 #[tauri::command]

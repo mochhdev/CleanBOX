@@ -545,11 +545,8 @@ fn main() {
             secciones::crear_copia,
             #[cfg(not(windows))]
             secciones::medir_copias,
-            #[cfg(not(windows))]
             secciones::devolver,
-            #[cfg(not(windows))]
             secciones::buscar_restos,
-            #[cfg(not(windows))]
             secciones::quitar_restos,
             #[cfg(not(windows))]
             secciones::buscar_virus,
@@ -557,6 +554,8 @@ fn main() {
             secciones::quitar_virus,
             #[cfg(windows)]
             secciones::estado_defensa,
+            #[cfg(windows)]
+            secciones::analizar_defensa,
             #[cfg(windows)]
             secciones::abrir_seguridad,
             #[cfg(feature = "prueba")]

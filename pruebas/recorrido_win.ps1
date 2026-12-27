@@ -15,7 +15,13 @@ P '.Trash/carpeta vieja/dato' 1; P '.Trash/se queda' 1
 [IO.File]::WriteAllBytes("$fuera/importante", [byte[]]::new(1MB)); New-Item -ItemType Junction -Path "$H/AppData/Local/pip/Cache/fuera" -Target $fuera | Out-Null
 New-Item -ItemType Directory -Force "$H/AppData/Roaming/app.cleanbox.escritorio" | Out-Null
 '{"version":"0.4.2"}' | Set-Content "$H/AppData/Roaming/app.cleanbox.escritorio/preferencias.json"
-'[{"nombre":"Vieja","fabricante":"Prueba","version":"1.0"},{"nombre":"Otra","fabricante":"Prueba","version":"2.0"}]' | Set-Content "$H/programas.json"
+# Un archivo sin usar desde hace años y otro que Windows tiene en Recientes.
+P 'Documents/vieja.bin' 55; $v = Get-Item "$H/Documents/vieja.bin"; $v.LastWriteTime = $v.CreationTime = [datetime]'2023-01-01'
+$rec = "$H/AppData/Roaming/Microsoft/Windows/Recent"; New-Item -ItemType Directory -Force $rec | Out-Null
+$w = New-Object -ComObject WScript.Shell; $l = $w.CreateShortcut("$rec\peli.mp4.lnk"); $l.TargetPath = "$H\Downloads\peli.mp4"; $l.Save()
+# Lo que deja la app que se quita, y carpetas parecidas que no se pueden ofrecer.
+P 'AppData/Roaming/Vieja/ajustes' 2; P 'AppData/Local/Prueba/Vieja/datos' 2; P 'AppData/Local/Vieja dos/datos' 2; P 'AppData/Roaming/Otra/ajustes' 2
+'[{"nombre":"Vieja","fabricante":"Prueba","version":"1.0","usado":1672531200},{"nombre":"Otra","fabricante":"Prueba","version":"2.0"}]' | Set-Content "$H/programas.json"
 # Otro disco, con un vídeo y un juego que no se puede ofrecer.
 $disco = "$H-disco"; function D($r, $mb) { $f = Join-Path $disco $r; New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null; [IO.File]::WriteAllBytes($f, [byte[]]::new($mb * 1MB)) }
 D 'Viajes/viaje.mp4' 130; D 'Juegos/Uno/uno.exe' 1; D 'Juegos/Uno/motor.dll' 1; D 'Juegos/Uno/datos/datos.pak' 140; $env:CLEANBOX_DISCO = $disco
@@ -45,6 +51,7 @@ function No($r) { if (Test-Path -LiteralPath (Join-Path $H $r)) { "SOBRA $r"; $s
 Hay 'AppData/Local/Google/Chrome/User Data/Default/Login Data'; No 'AppData/Local/npm-cache/_cacache/datos'; No 'AppData/Local/pip/Cache/datos'; No '.nuget/packages/datos'
 if (-not (Test-Path "$fuera/importante")) { 'SE HA SALIDO POR LA UNIÓN'; $mal = 1 }
 No 'Downloads/peli.mp4'; No 'Downloads/disco.iso'; Hay 'Documents/tesis.bin'; Hay 'Documents/Codex/grande.bin'
+No 'AppData/Roaming/Vieja'; No 'AppData/Local/Prueba/Vieja'; Hay 'AppData/Local/Vieja dos/datos'; Hay 'AppData/Roaming/Otra/ajustes'; Hay 'Documents/vieja.bin'
 Hay 'Documents/tema.bin'; No 'Downloads/tema (1).bin'
 No 'Proyectos/web/node_modules'; Hay 'Proyectos/web/package.json'; Hay 'Proyectos/scripts/bin/datos'
 Hay '.Vaciada/se queda'; No '.Vaciada/carpeta vieja'; Hay '.Vaciada/peli.mp4'; No '.Vaciada/disco.iso'

@@ -54,6 +54,13 @@ pub fn info(app: &Path, clave: &str) -> Option<String> {
     v.downcast::<NSString>().ok().map(|s| s.to_string())
 }
 
+/// De un archivo: cuándo se abrió por última vez y cuándo llegó a su carpeta, si macOS lo ha apuntado.
+pub fn uso_de_archivo(ruta: &Path) -> (Option<i64>, Option<i64>) {
+    let Some(m) = url(ruta).and_then(|u| NSMetadataItem::initWithURL(NSMetadataItem::alloc(), &u)) else { return (None, None) };
+    let fecha = |clave: &str| m.valueForAttribute(&NSString::from_str(clave))?.downcast::<NSDate>().ok().map(|d| d.timeIntervalSince1970() as i64);
+    (fecha("kMDItemLastUsedDate"), fecha("kMDItemDateAdded"))
+}
+
 /// Cuándo se abrió por última vez, si macOS lo ha apuntado.
 pub fn ultimo_uso(app: &Path) -> Option<i64> {
     let m = NSMetadataItem::initWithURL(NSMetadataItem::alloc(), &*url(app)?)?;
