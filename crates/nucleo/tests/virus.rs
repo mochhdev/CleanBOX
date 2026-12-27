@@ -1,5 +1,6 @@
 //! El buscador de virus. Nada malicioso toca el disco: las muestras se montan en memoria con los textos
 //! que buscan las reglas de Apple, y en el disco solo hay archivos inofensivos con reglas inventadas.
+#![cfg(unix)]
 use nucleo::virus::{self, Lector, Lugares};
 use std::fs;
 use std::os::unix::fs::{symlink, PermissionsExt};

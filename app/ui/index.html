@@ -8,16 +8,16 @@
 </head>
 <body>
 <aside>
-  <div class="arrastre" data-tauri-drag-region></div>
+  <div class="arrastre" data-solo="mac" data-tauri-drag-region></div>
   <div class="marca"><svg viewBox="37 33 134 134" aria-hidden="true"><path d="M147 71 100 44 53 71v56l47 27 47-27"/><path class="caja" d="M100 82 116 91v18l-16 9-16-9V91z"/></svg><span>Clean<b>BOX</b></span></div>
   <nav aria-label="Secciones" id="menu"></nav>
   <nav class="abajo" aria-label="Historial y ajustes" id="menu-abajo"></nav>
-  <div class="equipo"><strong>Este Mac</strong><span id="pie">Leyendo el espacio…</span></div>
+  <div class="equipo"><strong data-win="Este equipo">Este Mac</strong><span id="pie">Leyendo el espacio…</span></div>
 </aside>
 <main>
-  <div class="arrastre" data-tauri-drag-region></div>
+  <div class="arrastre" data-solo="mac" data-tauri-drag-region></div>
   <section id="v-resumen">
-    <header class="fila"><div><h1>Resumen</h1><p id="cuando" role="status">Todavía no has analizado este Mac.</p></div><button class="principal" id="analizar">Analizar</button></header>
+    <header class="fila"><div><h1>Resumen</h1><p id="cuando" role="status" data-win="Todavía no has analizado este equipo.">Todavía no has analizado este Mac.</p></div><button class="principal" id="analizar">Analizar</button></header>
     <div class="desliza">
       <article class="tarjeta consejo atasco" id="r-atasco" hidden><div role="status"><h2 id="r-titulo"></h2><p id="r-texto"></p></div><button id="r-ver">Ver copias</button></article>
       <div class="dos">
@@ -41,7 +41,7 @@
     <footer><div class="opciones" role="group" aria-label="Qué hacer con lo marcado"><button data-modo="papelera" aria-pressed="true">Papelera</button><button data-modo="definitivo" aria-pressed="false">Eliminar del todo</button></div><span class="aviso destino"></span><output id="y-suma">0,0 GB</output><button class="principal" id="y-quitar" disabled>Revisar</button></footer>
   </section>
   <section id="v-archivos" hidden>
-    <header class="fila"><div><h1>Archivos</h1><p id="a-estado" role="status">Busca en Descargas, Escritorio, Documentos, Películas y Música.</p></div><button class="principal" id="a-buscar">Buscar</button></header>
+    <header class="fila"><div><h1>Archivos</h1><p id="a-estado" role="status" data-win="Busca en Descargas, Escritorio, Documentos, Vídeos y Música.">Busca en Descargas, Escritorio, Documentos, Películas y Música.</p></div><button class="principal" id="a-buscar">Buscar</button></header>
     <div class="pestanas" data-grupo="archivos"><div class="opciones" role="group" aria-label="Tamaño mínimo" id="a-min"><button data-min="50">Más de 50 MB</button><button data-min="100">100 MB</button><button data-min="500">500 MB</button><button data-min="1000">1 GB</button></div></div>
     <div class="lista" id="a-lista"></div>
     <footer><div class="opciones" role="group" aria-label="Qué hacer con lo marcado"><button data-modo="papelera" aria-pressed="true">Papelera</button><button data-modo="definitivo" aria-pressed="false">Eliminar del todo</button></div><span class="aviso destino"></span><output id="a-suma">0,0 GB</output><button class="principal" id="a-quitar" disabled>Revisar</button></footer>
@@ -63,27 +63,27 @@
     </div>
   </section>
   <section id="v-apps" hidden>
-    <header class="fila"><div><h1>Apps</h1><p id="p-estado" role="status">Quita una app y lo que deja guardado.</p></div><button id="p-actualizar">Actualizar</button></header>
-    <div class="pestanas" data-grupo="apps"></div>
-    <div class="pestanas"><div class="opciones" role="group" aria-label="Qué apps ver"><button data-uso="todas">Todas</button><button data-uso="30">Más de 1 mes sin abrir</button><button data-uso="90">3 meses</button><button data-uso="nada">Sin fecha</button></div><div class="opciones" role="group" aria-label="Ordenar por"><button data-orden="bytes">Tamaño</button><button data-orden="uso">Último uso</button><button data-orden="nombre">Nombre</button></div></div>
+    <header class="fila"><div><h1>Apps</h1><p id="p-estado" role="status" data-win="Desinstala los programas que ya no uses.">Quita una app y lo que deja guardado.</p></div><button id="p-actualizar">Actualizar</button></header>
+    <div class="pestanas" data-grupo="apps" data-solo="mac"></div>
+    <div class="pestanas"><div class="opciones" role="group" aria-label="Qué apps ver" data-solo="mac"><button data-uso="todas">Todas</button><button data-uso="30">Más de 1 mes sin abrir</button><button data-uso="90">3 meses</button><button data-uso="nada">Sin fecha</button></div><div class="opciones" role="group" aria-label="Ordenar por"><button data-orden="bytes">Tamaño</button><button data-orden="uso" data-solo="mac">Último uso</button><button data-orden="nombre">Nombre</button></div></div>
     <div class="desliza" id="p-lista"></div>
   </section>
   <section id="v-restos" hidden>
     <header class="fila"><div><h1>Apps</h1><p id="o-estado" role="status">Carpetas que dejaron apps que ya no están en este Mac.</p></div><button class="principal" id="o-buscar">Buscar</button></header>
-    <div class="pestanas" data-grupo="apps"></div>
+    <div class="pestanas" data-grupo="apps" data-solo="mac"></div>
     <div class="lista" id="o-lista"></div>
     <footer><div class="opciones" role="group" aria-label="Qué hacer con lo marcado"><button data-modo="papelera" aria-pressed="true">Papelera</button><button data-modo="definitivo" aria-pressed="false">Eliminar del todo</button></div><span class="aviso destino"></span><output id="o-suma">0,0 GB</output><button class="principal" id="o-quitar" disabled>Revisar</button></footer>
   </section>
   <section id="v-virus" hidden>
-    <header class="fila"><div><h1>Virus</h1><p id="x-estado" role="status">Compara tus apps, tus descargas y lo que se abre solo con las reglas de virus de Apple.</p></div><button class="principal" id="x-buscar">Buscar</button></header>
+    <header class="fila"><div><h1>Virus</h1><p id="x-estado" role="status" data-win="Mira cómo está el antivirus de este equipo.">Compara tus apps, tus descargas y lo que se abre solo con las reglas de virus de Apple.</p></div><button class="principal" id="x-buscar" data-solo="mac">Buscar</button></header>
     <div class="lista" id="x-lista"></div>
-    <footer><div class="opciones" role="group" aria-label="Qué hacer con lo marcado"><button data-modo="papelera" aria-pressed="true">Papelera</button><button data-modo="definitivo" aria-pressed="false">Eliminar del todo</button></div><span class="aviso destino"></span><output id="x-suma">0 marcados</output><button class="principal" id="x-quitar" disabled>Revisar</button></footer>
+    <footer data-solo="mac"><div class="opciones" role="group" aria-label="Qué hacer con lo marcado"><button data-modo="papelera" aria-pressed="true">Papelera</button><button data-modo="definitivo" aria-pressed="false">Eliminar del todo</button></div><span class="aviso destino"></span><output id="x-suma">0 marcados</output><button class="principal" id="x-quitar" disabled>Revisar</button></footer>
   </section>
   <section id="v-papelera" hidden>
-    <header class="fila"><div><h1>Limpiar</h1><p id="b-estado" role="status">Lo que hay en la Papelera sigue ocupando espacio hasta que lo eliminas.</p></div><button id="b-abrir">Abrir en Finder</button></header>
+    <header class="fila"><div><h1>Limpiar</h1><p id="b-estado" role="status" data-win="Lo que hay en la Papelera de reciclaje sigue ocupando espacio hasta que lo eliminas.">Lo que hay en la Papelera sigue ocupando espacio hasta que lo eliminas.</p></div><button id="b-abrir" data-win="Abrir en el Explorador">Abrir en Finder</button></header>
     <div class="pestanas" data-grupo="limpiar"></div>
     <div class="lista">
-      <article class="tarjeta papelera"><div><h2 id="b-titulo"></h2><p id="b-texto"></p></div><button id="b-acceso">Dar acceso</button><button class="principal peligro" id="b-vaciar">Vaciar entera</button></article>
+      <article class="tarjeta papelera"><div><h2 id="b-titulo"></h2><p id="b-texto"></p></div><button id="b-acceso" data-solo="mac">Dar acceso</button><button class="principal peligro" id="b-vaciar">Vaciar entera</button></article>
       <div id="b-lista"></div>
     </div>
     <footer id="b-pie"><span class="aviso">Se elimina solo lo marcado. No se puede deshacer.</span><output id="b-suma">0,0 GB</output><button class="principal" id="b-quitar" disabled>Eliminar marcados</button></footer>
@@ -95,7 +95,7 @@
         <div class="cabeza"><p><b id="f-usada"></b> <span id="f-total"></span></p><p id="f-presion"></p></div>
         <div id="f-barra" aria-hidden="true"></div><div id="f-leyenda"></div><p id="f-mac"></p>
       </article>
-      <article class="tarjeta tip"><div><h2>Revisa lo que se abre solo</h2><p>Los programas que se abren al encender el Mac usan memoria aunque no los necesites y pueden alargar el arranque. Quita los que no uses a diario: podrás abrirlos a mano. Deja tu antivirus y tu VPN.</p></div><button id="f-arranque">Ítems de inicio</button></article>
+      <article class="tarjeta tip"><div><h2>Revisa lo que se abre solo</h2><p data-win="Los programas que se abren al encender el equipo usan memoria aunque no los necesites y pueden alargar el arranque. Quita los que no uses a diario: podrás abrirlos a mano. Deja tu antivirus y tu VPN.">Los programas que se abren al encender el Mac usan memoria aunque no los necesites y pueden alargar el arranque. Quita los que no uses a diario: podrás abrirlos a mano. Deja tu antivirus y tu VPN.</p></div><button id="f-arranque" data-win="Apps de inicio">Ítems de inicio</button></article>
       <div id="f-lista"></div>
     </div>
   </section>
@@ -114,7 +114,7 @@
     <footer><span class="aviso">Se eliminan del todo: no pasan por la Papelera.</span><output id="t-suma"></output><button class="principal" id="t-borrar" disabled>Revisar</button></footer>
   </section>
   <section id="v-historial" hidden>
-    <header class="fila"><div><h1>Historial</h1><p>Lo que has limpiado con CleanBOX. Puedes devolver a su sitio lo que siga en la Papelera.</p></div><button id="vaciar">Vaciar historial</button></header>
+    <header class="fila"><div><h1>Historial</h1><p data-win="Lo que has limpiado con CleanBOX. Lo que siga en la Papelera de reciclaje puedes restaurarlo desde ella.">Lo que has limpiado con CleanBOX. Puedes devolver a su sitio lo que siga en la Papelera.</p></div><button id="vaciar">Vaciar historial</button></header>
     <div class="desliza" id="historial"></div>
   </section>
   <section id="v-ajustes" hidden>
@@ -126,7 +126,7 @@
         <div class="opciones" role="group" aria-label="Opción elegida al abrir la app"><button data-inicial="papelera">Papelera</button><button data-inicial="definitivo">Eliminar del todo</button></div></article>
       <article class="tarjeta entera"><div class="cabeza"><div><h2>Protegido por ti</h2><p>CleanBOX no toca nada de esta lista, ni las cachés de esas carpetas y apps.</p></div><div class="acciones"><button data-proteger="carpeta">Añadir carpeta</button><button data-proteger="app">Añadir app</button></div></div>
         <div id="protegidas"></div></article>
-      <article class="tarjeta entera"><div class="cabeza"><div><h2>Permisos</h2><p id="s-texto"></p></div><div class="opciones" role="group" aria-label="Qué hacer con los permisos al cerrar"><button data-recuerdo="siempre">Recordar</button><button data-recuerdo="sesion">Olvidar al cerrar</button></div></div>
+      <article class="tarjeta entera" data-solo="mac"><div class="cabeza"><div><h2>Permisos</h2><p id="s-texto"></p></div><div class="opciones" role="group" aria-label="Qué hacer con los permisos al cerrar"><button data-recuerdo="siempre">Recordar</button><button data-recuerdo="sesion">Olvidar al cerrar</button></div></div>
         <div id="permisos"></div></article>
       <article class="tarjeta"><h2>CleanBOX <b id="version"></b></h2><p>No envía datos. Al cerrar la ventana no queda nada en marcha.</p></article>
       <article class="tarjeta zona"><div class="cabeza"><div><h2 class="mal">Borrar CleanBOX</h2><p>Quita la app, tus ajustes y el historial.</p></div><button class="principal peligro" id="borrar">Borrar</button></div></article>

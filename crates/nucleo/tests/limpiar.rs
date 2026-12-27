@@ -1,4 +1,5 @@
 //! Todo ocurre en carpetas temporales y con una Papelera falsa.
+#![cfg(unix)]
 use nucleo::catalogo::{self, Ficha};
 use nucleo::datos::{Datos, Limpieza, Preferencias};
 use nucleo::limpiar::{limpiar, Estado, Hecho, Huella, Modo, Sistema};
@@ -319,7 +320,7 @@ fn preferencias_e_historial() {
 fn papelera_real() {
     let c = Casa::nueva();
     let p = c.pon("cleanbox-prueba-papelera/f");
-    let destino = nucleo::mac::a_papelera(p.parent().unwrap()).unwrap();
+    let destino = nucleo::sistema::a_papelera(p.parent().unwrap()).unwrap();
     assert!(!p.exists());
     assert!(destino.file_name().unwrap().to_str().unwrap().starts_with("cleanbox-prueba-papelera"));
     fs::remove_dir_all(&destino).unwrap();

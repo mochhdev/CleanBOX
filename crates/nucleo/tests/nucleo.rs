@@ -1,3 +1,4 @@
+#![cfg(unix)]
 use nucleo::{catalogo, medir::medir};
 use std::fs;
 use std::os::unix::fs::{symlink, PermissionsExt};

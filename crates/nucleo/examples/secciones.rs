@@ -1,6 +1,11 @@
 // Solo lectura: qué enseñarían las secciones nuevas en este equipo, y cuánto tardan.
-use nucleo::{apps, archivos, copias, mac, medir::medir, procesos};
+#[cfg(unix)]
+use nucleo::{apps, archivos, copias, sistema, medir::medir, procesos};
+#[cfg(unix)]
 use std::{path::Path, time::Instant};
+#[cfg(windows)]
+fn main() {}
+#[cfg(unix)]
 fn main() {
     let casa = std::path::PathBuf::from(std::env::var("HOME").unwrap());
     let t = Instant::now();
@@ -15,7 +20,7 @@ fn main() {
     println!("medidas: {:.1} GB en {:?}", suma as f64 / 1e9, t.elapsed());
     let t = Instant::now();
     let b = archivos::buscar(&casa, 50_000_000);
-    println!("{} archivos de más de 50 MB en {:?}; sin permiso: {:?}; en iCloud: {}", b.archivos.len(), t.elapsed(), b.sin_permiso, b.archivos.iter().filter(|a| mac::en_icloud(&a.huella.ruta)).count());
+    println!("{} archivos de más de 50 MB en {:?}; sin permiso: {:?}; en iCloud: {}", b.archivos.len(), t.elapsed(), b.sin_permiso, b.archivos.iter().filter(|a| sistema::en_icloud(&a.huella.ruta)).count());
     let t = Instant::now();
     let p = procesos::programas(Path::new("/"));
     println!("{} programas en {:?}", p.len(), t.elapsed());

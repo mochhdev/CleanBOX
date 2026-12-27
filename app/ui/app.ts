@@ -12,15 +12,17 @@ interface Huerfano { id: string; nombre: string; bytes: number; datos: boolean; 
 interface Crece { desde: number | null; trozos: { id: string; nombre: string; donde: string; mas: number; explica: string; seccion: string }[] }
 interface Amenaza { id: string; nombre: string; donde: string; bytes: number; conocido: boolean; motivos: string[]; se_abre_solo: boolean; con_finder: boolean; protegida: string | null }
 interface Revision { reglas: number; fecha: number; mirados: number; sin_leer: number; no: string[]; lista: Amenaza[] }
+/** Lo que dice Windows de su antivirus. Las fechas van en segundos desde 1970. */
+interface Defensa { activo: boolean | null; tiempo_real: boolean | null; nombre: string | null; ultima: number | null; actualizado: number | null }
 interface Limpieza { tipo: Tipo; momento: number; modo: Modo; terminada: boolean; hechos: Hecho[]; libre_antes: number; libre_despues: number }
 type Recuerdo = "siempre" | "sesion";
 interface Preferencias { excluidas: string[]; protegidas: string[]; aspecto: Aspecto; modo: Modo; permisos: Recuerdo | null }
 type Acceso = "permitido" | "denegado" | "sin_pedir" | "desconocido";
 interface Permisos { total: Acceso; carpetas: { id: string; nombre: string; estado: Acceso }[] }
 interface Protegido { preferencias: Preferencias; nombre: string; cubre: string[] }
-interface Inicio { preferencias: Preferencias; historial: Limpieza[]; nombres: Record<string, string>; version: string; medir: boolean }
+interface Inicio { preferencias: Preferencias; historial: Limpieza[]; nombres: Record<string, string>; version: string; medir: boolean; equipo?: "mac" | "windows" }
 interface Archivo { id: string; nombre: string; donde: string; carpeta: string; bytes: number; modificado: number; biblioteca: boolean; nube: boolean; protegida: string | null }
-interface Instalada { id: string; ultimo_uso: number | null; nombre: string; con_finder: boolean; avisos: string[]; para: string | null; protegida: string | null; bytes?: number }
+interface Instalada { id: string; ultimo_uso: number | null; nombre: string; con_finder: boolean; avisos: string[]; para: string | null; protegida: string | null; bytes?: number; pide_admin?: boolean; de_tienda?: boolean }
 interface Detalle { tipo: string | null; fabricante: string | null; version: string | null; ultimo_uso: number | null; donde: string }
 interface Preparada { nombre: string; bytes: number; existe: boolean; con_finder: boolean; avisos: string[]; impedimento: string | null; restos: { id: string; donde: string; bytes: number; datos: boolean }[]; otra_copia: boolean }
 interface Proyecto { id: string; nombre: string; donde: string; bytes: number; carpetas: string[]; explica: string[]; tocado: number; avisos: string[]; protegida: string | null }
@@ -41,6 +43,16 @@ const $ = <E extends HTMLElement>(id: string): E => document.getElementById(id) 
 const numero = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const tam = (b: number): string => (b >= 1e8 || b === 0 ? `${numero.format(b / 1e9)} GB` : `${Math.max(1, Math.round(b / 1e6))} MB`);
 
+/** Se pide antes de pintar nada: los textos y los apartados dependen del equipo. Si falla, se repite al final y ahí se avisa. */
+const primero = await invoke<Inicio>("inicio").catch(() => null);
+const enWindows = primero?.equipo === "windows";
+const segun = (mac: string, win: string): string => (enWindows ? win : mac);
+const PAPELERA = segun("Papelera", "Papelera de reciclaje");
+const SISTEMA = segun("macOS", "Windows");
+const FINDER = segun("Finder", "el Explorador");
+document.documentElement.dataset.equipo = segun("mac", "windows");
+if (enWindows) for (const e of document.querySelectorAll<HTMLElement>("[data-win]")) e.textContent = e.dataset.win!;
+
 /** Trazos de cada símbolo. `t` es el relleno suave y `m`, la parte que se mueve. */
 const MENU: [string, string, string][] = [
   ["resumen", "Resumen", '<path class="t" d="M4.600 18a9 9 0 1 1 14.800 0z"/><path d="M4.600 18a9 9 0 1 1 14.800 0z"/><path class="m gira" d="M12 13.500 15.500 9"/><circle cx="12" cy="13.500" r="1.200"/>'],
@@ -57,7 +69,7 @@ const MENU: [string, string, string][] = [
 const ABAJO = ["historial", "ajustes"];
 /** Apartados del menú con varias pantallas, que se eligen con pestañas. */
 const PESTANAS: Record<string, [string, string][]> = {
-  limpiar: [["caches", "Cachés"], ["proyectos", "Proyectos"], ["papelera", "Papelera"]],
+  limpiar: [["caches", "Cachés"], ["proyectos", "Proyectos"], ["papelera", PAPELERA]],
   archivos: [["archivos", "Grandes"], ["duplicados", "Duplicados"], ["mapa", "Mapa del disco"]],
   apps: [["apps", "Instaladas"], ["restos", "Restos de otras"]],
 };
@@ -68,7 +80,7 @@ const GRUPOS: [Grupo, string][] = [["segura", "Se crean de nuevo solas"], ["deci
 
 const CANDADO = '<rect class="t" x="5" y="11" width="14" height="9.500" rx="2.500"/><rect x="5" y="11" width="14" height="9.500" rx="2.500"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>';
 const FLECHA = '<path d="M7 10l5 5 5-5"/>';
-const TIPOS: Record<Tipo, string> = { caches: "Cachés", archivos: "Archivos", apps: "App", copias: "Copias de Time Machine", proyectos: "Proyectos", duplicados: "Duplicados", papelera: "Papelera", restos: "Restos de apps", virus: "Virus" };
+const TIPOS: Record<Tipo, string> = { caches: "Cachés", archivos: "Archivos", apps: "App", copias: "Copias de Time Machine", proyectos: "Proyectos", duplicados: "Duplicados", papelera: PAPELERA, restos: "Restos de apps", virus: "Virus" };
 
 let caches: Cache[] = [];
 const marcadas = new Set<string>();
@@ -110,7 +122,8 @@ function ver(id: string): void {
   if (id === "papelera") void intentar(verPapelera);
   if (id === "fondo") void intentar(listarProgramas);
   if (id === "tm") void intentar(listarCopias);
-  if (id === "ajustes") void intentar(verPermisos);
+  if (id === "ajustes" && !enWindows) void intentar(verPermisos);
+  if (id === "virus" && enWindows) void intentar(verDefensa);
 }
 
 const elegidas = (): Cache[] => caches.filter((c) => marcadas.has(c.id));
@@ -201,14 +214,14 @@ function pintarAjustes(): void {
   $("historial").replaceChildren(...(historial.length ? historial.map((h) => {
     const cuando = new Date(h.momento * 1000).toLocaleString("es-ES", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
     const g = nodo("div", "grupo");
-    const d = dato(cuando, `${TIPOS[h.tipo]} · ${h.modo === "papelera" ? "A la Papelera" : "Eliminado del todo"}`, nodo("span", "tam", h.tipo === "copias" && !total(h.hechos) ? "–" : tam(total(h.hechos))));
+    const d = dato(cuando, `${TIPOS[h.tipo]} · ${enWindows && h.tipo === "apps" ? "Desinstalada" : h.modo === "papelera" ? `A la ${PAPELERA}` : "Eliminado del todo"}`, nodo("span", "tam", h.tipo === "copias" && !total(h.hechos) ? "–" : tam(total(h.hechos))));
     if (!h.terminada) d.firstElementChild!.append(nodo("span", "ojo", " · Se interrumpió"));
-    const vuelven = h.hechos.filter((x) => x.idas?.length).length;
+    const vuelven = enWindows ? 0 : h.hechos.filter((x) => x.idas?.length).length;
     if (vuelven > 1) d.append(boton("Devolver todo", "excluir", `Devolver a su sitio lo del ${cuando}`, () => void intentar(() => devolver(h.momento, null))));
     g.append(d, ...h.hechos.map((x, n) => {
       const e = dato(h.tipo === "copias" ? fecha(x.nombre) : x.nombre, "", nodo("span", "tam", x.bytes ? tam(x.bytes) : "–"));
       if (x.motivo) e.firstElementChild!.append(nodo("span", "ojo", x.motivo));
-      if (x.idas?.length) e.append(boton("Devolver", "excluir", `Devolver ${x.nombre} a su sitio`, () => void intentar(() => devolver(h.momento, n))));
+      if (x.idas?.length && !enWindows) e.append(boton("Devolver", "excluir", `Devolver ${x.nombre} a su sitio`, () => void intentar(() => devolver(h.momento, n))));
       else if (x.devuelto) e.append(nodo("span", "etiqueta", "Devuelto"));
       return e;
     }));
@@ -220,7 +233,7 @@ function pintarAjustes(): void {
     pintarAjustes();
     await repetir();
   }));
-  const nombreDe = (r: string): string => (r.split("/").pop() ?? r).replace(/\.app$/, "");
+  const nombreDe = (r: string): string => (r.split(enWindows ? /[\\/]/ : "/").pop() ?? r).replace(enWindows ? /\.(exe|lnk)$/i : /\.app$/, "");
   $("protegidas").replaceChildren(caja([
     ...prefs.protegidas.map((r) => dato(nombreDe(r), r, quitar(nombreDe(r), "desproteger", { ruta: r }))),
     ...prefs.excluidas.map((id) => { const n = nombres[id] ?? id.replace(/^\?/, ""); return dato(n, "Caché", quitar(n, "excluir", { id, fuera: false })); }),
@@ -258,6 +271,7 @@ async function verPermisos(): Promise<void> {
 async function verNovedades(version: string): Promise<void> {
   const faltan = await invoke<{ id: string; nombre: string }[] | null>("novedades");
   if (!faltan) return;
+  if (enWindows) return abrir(`CleanBOX se ha actualizado a la ${version}`, "Tus ajustes, protecciones e historial siguen igual.", [], "", null, "Entendido");
   const disco = faltan.some((f) => f.id === "disco");
   const carpetas = faltan.filter((f) => f.id !== "disco").map((f) => f.id);
   abrir(`CleanBOX se ha actualizado a la ${version}`,
@@ -274,6 +288,7 @@ async function verNovedades(version: string): Promise<void> {
 
 /** Explica los avisos de macOS antes de que salgan y deja elegir si se recuerdan. */
 async function conPermiso(para: string, ids: string[], accion: () => Promise<void>): Promise<void> {
+  if (enWindows) return accion();
   const p = await invoke<Permisos>("permisos");
   const faltan = p.carpetas.filter((c) => c.estado === "sin_pedir" && ids.includes(c.id));
   // Con el permiso ya elegido, macOS pregunta directamente por lo que falte.
@@ -372,10 +387,10 @@ async function revisar(): Promise<void> {
   }
   const borra = modo === "definitivo";
   abrir(
-    borra ? `¿Eliminar ${tam(total(van))} del todo?` : `¿Mover ${tam(total(van))} a la Papelera?`,
-    borra ? "No pasará por la Papelera y no se puede deshacer." : "Seguirán ocupando hasta que vacíes la Papelera. Las cachés se crean de nuevo solas: para ganar espacio ya, elige «Eliminar del todo».",
+    borra ? `¿Eliminar ${tam(total(van))} del todo?` : `¿Mover ${tam(total(van))} a la ${PAPELERA}?`,
+    borra ? `No pasará por la ${PAPELERA} y no se puede deshacer.` : `Seguirán ocupando hasta que vacíes la ${PAPELERA}. Las cachés se crean de nuevo solas: para ganar espacio ya, elige «Eliminar del todo».`,
     filas, van.length < xs.length ? "Lo que no se puede limpiar ahora se queda como está." : "",
-    borra ? "Eliminar del todo" : "Mover a la Papelera", "Cancelar",
+    borra ? "Eliminar del todo" : `Mover a la ${PAPELERA}`, "Cancelar",
     borra && van.some((x) => x.riesgo) ? "Entiendo que puedo perder datos y que no los podré recuperar" : "");
   b.classList.toggle("peligro", borra);
   const como = modo;
@@ -392,8 +407,9 @@ function limpiar(ids: string[], como: Modo, cuantas: number): Promise<void> {
 async function ejecutar(orden: string, datos: object, cuantas: number, despues: () => void): Promise<void> {
   if (limpiando) return;
   limpiando = true;
-  $("d-titulo").textContent = "Limpiando…";
-  $("d-texto").textContent = "No cierres CleanBOX.";
+  const desinstala = enWindows && orden === "desinstalar_app";
+  $("d-titulo").textContent = desinstala ? "Desinstalando…" : "Limpiando…";
+  $("d-texto").textContent = desinstala ? "Sigue los pasos del desinstalador, que se abre en otra ventana. No cierres CleanBOX." : "No cierres CleanBOX.";
   $("d-nota").textContent = `0 de ${cuantas}`;
   $("d-lista").replaceChildren();
   const entiendo = $<HTMLInputElement>("d-ok").checked;
@@ -416,28 +432,29 @@ async function ejecutar(orden: string, datos: object, cuantas: number, despues: 
 }
 
 function resultado(l: Limpieza): void {
+  if (enWindows && l.tipo === "apps") return resultadoApp(l);
   const suma = total(l.hechos);
   const papelera = l.modo === "papelera";
   const copias = l.tipo === "copias";
   const idas = l.hechos.filter((h) => h.estado !== "omitido").length;
   const filas = l.hechos.map((h) => {
-    const d = dato(copias ? fecha(h.nombre) : h.nombre, h.estado === "hecho" ? (papelera ? "En la Papelera" : copias ? "Borrada" : "Eliminado") : h.estado === "parcial" ? "Solo una parte. " : "Sin tocar. ", nodo("span", "tam", h.bytes ? tam(h.bytes) : "–"));
+    const d = dato(copias ? fecha(h.nombre) : h.nombre, h.estado === "hecho" ? (papelera ? `En la ${PAPELERA}` : copias ? "Borrada" : "Eliminado") : h.estado === "parcial" ? "Solo una parte. " : "Sin tocar. ", nodo("span", "tam", h.bytes ? tam(h.bytes) : "–"));
     if (h.motivo) d.firstElementChild!.append(nodo("span", "ojo", h.motivo));
     return d;
   });
   const falla = l.hechos.find((h) => h.estado === "omitido");
-  const nota = l.tipo === "virus" ? (papelera && idas ? "Vacía la Papelera para eliminarlo del todo. Ahora vuelvo a buscar." : "Ahora vuelvo a buscar.") : copias && falla?.motivo?.includes("en uso")
+  const nota = l.tipo === "virus" ? (papelera && idas ? `Vacía la ${PAPELERA} para eliminarlo del todo. Ahora vuelvo a buscar.` : "Ahora vuelvo a buscar.") : copias && falla?.motivo?.includes("en uso")
     ? "No necesitas permisos ni Terminal: basta con reiniciar."
     : copias && falla
     ? `Si macOS pide permisos de administrador, puedes borrarla tú desde Terminal con: sudo tmutil deletelocalsnapshots ${falla.nombre}`
     : l.tipo === "apps" && falla
       ? "Si macOS no te deja, abre Ajustes del Sistema → Privacidad y seguridad → Gestión de apps y activa CleanBOX."
       : !suma || copias ? "" : papelera
-        ? `El espacio libre no cambia hasta que vacíes la Papelera.${l.hechos.some((h) => h.idas?.length) ? " Mientras tanto, puedes devolverlo desde Historial." : ""}`
-        : l.libre_despues - l.libre_antes < suma / 2 ? "El espacio libre ha subido menos de lo esperado. Pueden retenerlo las copias de Time Machine." : "";
-  const vaciada = l.tipo === "papelera" && l.hechos.some((h) => h.nombre === "Papelera");
-  const titulo = vaciada && idas ? "Papelera vaciada" : !idas ? "No se ha quitado nada" : copias ? `${idas} ${idas === 1 ? "copia borrada" : "copias borradas"}${suma ? ` · ${tam(suma)}` : ""}` : l.tipo === "virus" ? `${idas} ${idas === 1 ? "elemento quitado" : "elementos quitados"}` : `${tam(suma)} ${papelera ? "en la Papelera" : "eliminados"}`;
-  abrir(titulo, `Espacio libre real: antes ${numero.format(l.libre_antes / 1e9)} GB, ahora ${numero.format(l.libre_despues / 1e9)} GB.`, filas, nota, papelera && idas ? "Ver Papelera" : null, "Cerrar");
+        ? `El espacio libre no cambia hasta que vacíes la ${PAPELERA}.${enWindows ? " Mientras tanto, puedes restaurarlo desde ella." : l.hechos.some((h) => h.idas?.length) ? " Mientras tanto, puedes devolverlo desde Historial." : ""}`
+        : l.libre_despues - l.libre_antes < suma / 2 ? `El espacio libre ha subido menos de lo esperado. ${segun("Pueden retenerlo las copias de Time Machine.", "Puede que algún programa siga usando esos archivos.")}` : "";
+  const vaciada = l.tipo === "papelera" && l.hechos.some((h) => h.nombre === "Papelera" || h.nombre === PAPELERA);
+  const titulo = vaciada && idas ? `${PAPELERA} vaciada` : !idas ? "No se ha quitado nada" : copias ? `${idas} ${idas === 1 ? "copia borrada" : "copias borradas"}${suma ? ` · ${tam(suma)}` : ""}` : l.tipo === "virus" ? `${idas} ${idas === 1 ? "elemento quitado" : "elementos quitados"}` : `${tam(suma)} ${papelera ? `en la ${PAPELERA}` : "eliminados"}`;
+  abrir(titulo, `Espacio libre real: antes ${numero.format(l.libre_antes / 1e9)} GB, ahora ${numero.format(l.libre_despues / 1e9)} GB.`, filas, nota, papelera && idas ? `Ver ${PAPELERA}` : null, "Cerrar");
   $("d-si").onclick = () => { dialogo.close(); ver("papelera"); };
 }
 
@@ -474,8 +491,8 @@ function pintarPapelera(): void {
   for (const id of bMarcados) if (!visibles.has(id)) bMarcados.delete(id);
   $("b-titulo").textContent = xs ? (xs.length ? `${tam(total(xs))} en ${xs.length} ${xs.length === 1 ? "elemento" : "elementos"}` : "Está vacía") : "No sé cuánto ocupa";
   $("b-texto").textContent = xs
-    ? (xs.length ? "Marca lo que quieras eliminar o vacíala entera. Para recuperar algo, ábrela en Finder." : "No hay nada que vaciar en este Mac.")
-    : "Para verla y elegir qué eliminar, macOS exige «Acceso total al disco». Sin él, solo puedes vaciarla entera.";
+    ? (xs.length ? `Marca lo que quieras eliminar o vacíala entera. Para recuperar algo, ábrela en ${FINDER}.` : segun("No hay nada que vaciar en este Mac.", "No hay nada que vaciar en este equipo."))
+    : segun("Para verla y elegir qué eliminar, macOS exige «Acceso total al disco». Sin él, solo puedes vaciarla entera.", "Windows no me ha dejado ver lo que hay dentro. Puedes abrirla en el Explorador o vaciarla entera.");
   $("b-acceso").hidden = !!xs;
   $<HTMLButtonElement>("b-vaciar").disabled = !!xs && !xs.length;
   $("b-pie").hidden = !xs?.length;
@@ -495,7 +512,7 @@ function sumarPapelera(): void {
 
 function quitarDePapelera(): void {
   const xs = bElegidos();
-  abrir(`¿Eliminar ${xs.length === 1 ? `«${xs[0]!.nombre}»` : `${xs.length} elementos`} para siempre?`, `Se liberan unos ${tam(total(xs))}. Lo demás se queda en la Papelera.`,
+  abrir(`¿Eliminar ${xs.length === 1 ? `«${xs[0]!.nombre}»` : `${xs.length} elementos`} para siempre?`, `Se liberan unos ${tam(total(xs))}. Lo demás se queda en la ${PAPELERA}.`,
     xs.map((x) => dato(x.nombre, "", nodo("span", "tam", tam(x.bytes)))), "", "Eliminar", "Cancelar", "Entiendo que no lo podré recuperar");
   const b = $("d-si");
   b.classList.add("peligro");
@@ -504,11 +521,11 @@ function quitarDePapelera(): void {
 
 function pedirVaciar(): void {
   const xs = enPapelera;
-  abrir(xs ? `¿Vaciar la Papelera y borrar ${tam(total(xs))}?` : "¿Vaciar la Papelera?",
+  abrir(xs ? `¿Vaciar la ${PAPELERA} y borrar ${tam(total(xs))}?` : `¿Vaciar la ${PAPELERA}?`,
     `Se borra todo lo que hay dentro, también lo que no ha puesto CleanBOX${xs?.some((x) => x.protegida) ? " y lo que tienes protegido" : ""}. Después no se puede recuperar.`,
     (xs ?? []).slice(0, 100).map((x) => dato(x.nombre, "", nodo("span", "tam", tam(x.bytes)))),
-    "Lo hace Finder, así que también vacía la de los discos conectados. La primera vez, macOS te preguntará si CleanBOX puede controlarlo.",
-    "Vaciar Papelera", "Cancelar", "Entiendo que no podré recuperar nada");
+    segun("Lo hace Finder, así que también vacía la de los discos conectados. La primera vez, macOS te preguntará si CleanBOX puede controlarlo.", "Lo hace Windows, así que también vacía la de los demás discos conectados."),
+    `Vaciar ${PAPELERA}`, "Cancelar", "Entiendo que no podré recuperar nada");
   const b = $("d-si");
   b.classList.add("peligro");
   b.onclick = () => { if (aceptado()) void intentar(() => ejecutar("vaciar_papelera", {}, 1, () => void intentar(verPapelera))); };
@@ -522,7 +539,7 @@ let minimo = 100;
 let cuantos = 200;
 const aMarcados = new Set<string>();
 
-const NUBE = "Está en iCloud: también se quitará de tus otros dispositivos.";
+const NUBE = segun("Está en iCloud: también se quitará de tus otros dispositivos.", "Está en la nube: también se quitará de tus otros dispositivos.");
 const dia = (t: number): string => new Date(t * 1000).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
 
 /** Una fila con casilla, o con candado si está protegida, y su botón de Finder. */
@@ -541,7 +558,7 @@ function marcable(id: string, x: { id: string; nombre: string; protegida: string
   }
   f.append(l);
   if (bytes !== null) f.append(nodo("span", "tam", tam(bytes)));
-  f.append(boton("Ver en Finder", "excluir", `Ver ${x.nombre} en Finder`, () => void intentar(() => invoke("ver_en_finder", { id: x.id }))));
+  f.append(boton(`Ver en ${FINDER}`, "excluir", `Ver ${x.nombre} en ${FINDER}`, () => void intentar(() => invoke("ver_en_finder", { id: x.id }))));
   return f;
 }
 
@@ -559,8 +576,8 @@ async function buscando(id: string, estado: string, normal: string, f: () => Pro
   try {
     const no = await f();
     sinMirar[id] = no;
-    $(estado).textContent = no.length ? `macOS no deja mirar en ${no.join(", ")}. Puedes cambiarlo en Ajustes.` : normal;
-    if (no.length) $(estado).append(" ", boton("Ver permisos", "excluir", "Ver los permisos en Ajustes", () => ver("ajustes")));
+    $(estado).textContent = no.length ? `${SISTEMA} no deja mirar en ${no.join(", ")}.${segun(" Puedes cambiarlo en Ajustes.", "")}` : normal;
+    if (no.length && !enWindows) $(estado).append(" ", boton("Ver permisos", "excluir", "Ver los permisos en Ajustes", () => ver("ajustes")));
   } finally {
     b.disabled = false;
     b.textContent = antes;
@@ -573,9 +590,9 @@ async function buscando(id: string, estado: string, normal: string, f: () => Pro
 function confirmar(orden: string, ids: string[], cuantas: number, bytes: number, filas: HTMLElement[], texto: string, entiende: string, despues: () => void): void {
   const borra = modo === "definitivo";
   const como = modo;
-  abrir(borra ? `¿Eliminar ${tam(bytes)} del todo?` : `¿Mover ${tam(bytes)} a la Papelera?`,
-    `${texto} ${borra ? "No pasarán por la Papelera y no se puede deshacer." : "El espacio se libera cuando vacíes la Papelera."}`.trim(),
-    filas, "", borra ? "Eliminar del todo" : "Mover a la Papelera", "Cancelar", borra ? entiende : "");
+  abrir(borra ? `¿Eliminar ${tam(bytes)} del todo?` : `¿Mover ${tam(bytes)} a la ${PAPELERA}?`,
+    `${texto} ${borra ? `No pasarán por la ${PAPELERA} y no se puede deshacer.` : `El espacio se libera cuando vacíes la ${PAPELERA}.`}`.trim(),
+    filas, "", borra ? "Eliminar del todo" : `Mover a la ${PAPELERA}`, "Cancelar", borra ? entiende : "");
   const b = $("d-si");
   b.classList.toggle("peligro", borra);
   b.onclick = () => { if (aceptado()) void intentar(() => ejecutar(orden, { ids, modo: como }, cuantas, despues)); };
@@ -588,7 +605,7 @@ function pintarArchivos(): void {
   for (const id of aMarcados) if (!visibles.has(id)) aMarcados.delete(id);
   const filas = xs.slice(0, cuantos).map((a, n) => marcable(`a-${n}`, a, `${a.donde} · Cambiado el ${dia(a.modificado)}`, [
     a.biblioteca ? "Es una biblioteca entera: dentro están todas sus fotos, canciones o vídeos." : "", a.nube ? NUBE : ""], a.bytes, aMarcados, sumarArchivos));
-  const lista = caja(filas, buscado ? "No hay archivos de este tamaño." : "Pulsa Buscar. macOS puede pedirte permiso para mirar en cada carpeta.");
+  const lista = caja(filas, buscado ? "No hay archivos de este tamaño." : segun("Pulsa Buscar. macOS puede pedirte permiso para mirar en cada carpeta.", "Pulsa Buscar. Solo mira en tus carpetas y no cambia nada."));
   $("a-lista").replaceChildren(lista);
   if (xs.length > cuantos) $("a-lista").append(boton(`Ver más (${xs.length - cuantos})`, "mas", "Ver más archivos", () => { cuantos += 200; pintarArchivos(); }));
   for (const b of document.querySelectorAll<HTMLElement>("[data-min]")) b.setAttribute("aria-pressed", String(Number(b.dataset.min) === minimo));
@@ -615,7 +632,7 @@ function buscarArchivos(): Promise<void> {
 function revisarArchivos(): void {
   const xs = aElegidos();
   confirmar("quitar_archivos", xs.map((a) => a.id), xs.length, total(xs),
-    xs.map((a) => dato(a.nombre, a.nube ? `${a.donde} · También se quita de iCloud` : a.donde, nodo("span", "tam", tam(a.bytes)))),
+    xs.map((a) => dato(a.nombre, a.nube ? `${a.donde} · También se quita de ${segun("iCloud", "la nube")}` : a.donde, nodo("span", "tam", tam(a.bytes)))),
     "Son archivos tuyos.", "Entiendo que no podré recuperar estos archivos", () => void intentar(buscarArchivos));
 }
 
@@ -685,7 +702,7 @@ function pintarDuplicados(): void {
     const c = nodo("div", "grupo");
     const sobran = g.copias.slice(1).filter((x) => !x.protegida);
     const todas = sobran.length > 0 && sobran.every((x) => uMarcados.has(x.id));
-    const cabeza = dato(`${g.copias.length} copias de ${tam(g.bytes)}`, g.sobra ? `Dejando una se liberan ${tam(g.sobra)}.` : "macOS solo las guarda una vez: quitar copias no libera espacio.");
+    const cabeza = dato(`${g.copias.length} copias de ${tam(g.bytes)}`, g.sobra ? `Dejando una se liberan ${tam(g.sobra)}.` : `${SISTEMA} solo las guarda una vez: quitar copias no libera espacio.`);
     cabeza.classList.add("titulo");
     if (sobran.length) cabeza.append(boton(todas ? "Desmarcar" : "Dejar una", "excluir", `${todas ? "Desmarcar las copias" : "Marcar todas menos una"} de ${g.copias[0].nombre}`, () => {
       uMarcados.delete(g.copias[0].id);
@@ -737,7 +754,7 @@ function pintarCrece(): void {
   $("m-crece").replaceChildren(nodo("h2", "", titulo), caja(c.trozos.map((t) => {
     const d = dato(t.nombre, [t.donde, t.explica].filter(Boolean).join(" · "), nodo("span", "tam", `+${tam(t.mas)}`));
     if (t.seccion) d.append(boton("Limpiar", "excluir", `Ir a la sección que limpia ${t.nombre}`, () => ver(t.seccion)));
-    d.append(boton("Ver en Finder", "excluir", `Ver ${t.nombre} en Finder`, () => void intentar(() => invoke("ver_en_finder", { id: t.id }))));
+    d.append(boton(`Ver en ${FINDER}`, "excluir", `Ver ${t.nombre} en ${FINDER}`, () => void intentar(() => invoke("ver_en_finder", { id: t.id }))));
     return d;
   }), c.desde ? "Ninguna carpeta ha crecido más de 200 MB." : "Ya he apuntado cómo está hoy. La próxima vez que mires te diré qué ha engordado."), nodo("h2", "", "Todo lo que ocupa"));
 }
@@ -798,10 +815,10 @@ function pintarMapa(): void {
   }));
   pintarCrece();
   $("m-lista").replaceChildren(caja(v.trozos.map((t) => {
-    const d = dato(t.nombre, t.sin_medir ? `Sin medir: macOS pide permiso para mirar aquí. ${t.explica}` : t.explica, nodo("span", "tam", t.sin_medir ? "–" : tam(t.bytes)));
-    if (t.sin_medir) d.append(boton("Permisos", "excluir", `Ver los permisos para ${t.nombre}`, () => ver("ajustes")));
+    const d = dato(t.nombre, t.sin_medir ? `Sin medir: ${segun("macOS pide permiso para mirar aquí", "Windows no deja mirar aquí")}. ${t.explica}` : t.explica, nodo("span", "tam", t.sin_medir ? "–" : tam(t.bytes)));
+    if (t.sin_medir && !enWindows) d.append(boton("Permisos", "excluir", `Ver los permisos para ${t.nombre}`, () => ver("ajustes")));
     if (t.seccion) d.append(boton("Limpiar", "excluir", `Ir a la sección que limpia ${t.nombre}`, () => ver(t.seccion)));
-    if (t.id) d.append(boton("Ver en Finder", "excluir", `Ver ${t.nombre} en Finder`, () => void intentar(() => invoke("ver_en_finder", { id: t.id }))));
+    if (t.id) d.append(boton(`Ver en ${FINDER}`, "excluir", `Ver ${t.nombre} en ${FINDER}`, () => void intentar(() => invoke("ver_en_finder", { id: t.id }))));
     if (t.dentro) d.append(boton("Entrar", "excluir", `Entrar en ${t.nombre}`, () => void intentar(() => entrar(t.id))));
     return d;
   }), "Aquí no hay nada que ocupe más de 20 MB."));
@@ -846,13 +863,14 @@ function detalle(a: Instalada, d: Detalle, id: string): HTMLElement {
   const pon = (t: string, v: string): void => { l.append(nodo("dt", "", t), nodo("dd", "", v)); };
   pon("Para qué sirve", a.para ?? "No tengo una explicación segura de esta app. Búscala antes de quitarla.");
   if (!a.para && d.tipo) pon("Se presenta como", d.tipo);
-  pon("Último uso", d.ultimo_uso ? new Date(d.ultimo_uso * 1000).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" }) : "macOS no lo tiene apuntado");
+  if (!enWindows) pon("Último uso", d.ultimo_uso ? new Date(d.ultimo_uso * 1000).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" }) : "macOS no lo tiene apuntado");
   if (d.fabricante) pon("Fabricante", d.fabricante);
   if (d.version) pon("Versión", d.version);
   pon("Dónde está", d.donde);
+  if (a.de_tienda) pon("De dónde viene", "Microsoft Store");
   if (a.avisos.length) pon("Antes de quitarla", a.avisos.join(" "));
   const b = nodo("div", "acciones");
-  b.append(boton("Ver en Finder", "excluir", `Ver ${a.nombre} en Finder`, () => void intentar(() => invoke("ver_en_finder", { id: a.id }))),
+  b.append(boton(`Ver en ${FINDER}`, "excluir", `Ver ${a.nombre} en ${FINDER}`, () => void intentar(() => invoke("ver_en_finder", { id: a.id }))),
     boton("Buscar en internet", "excluir", `Buscar ${a.nombre} en internet con tu navegador`, () => void intentar(() => invoke("buscar_app", { id: a.id }))));
   c.append(l, b);
   return c;
@@ -889,7 +907,8 @@ function pintarApps(): void {
     const f = nodo("div", `cache${a.protegida ? " guardada" : ""}`);
     const l = document.createElement("label");
     l.append(nodo("b", "", a.nombre), nodo("span", "", a.para ?? "No sé con seguridad para qué sirve"));
-    l.append(nodo("span", "", a.ultimo_uso ? `Último uso: ${dia(a.ultimo_uso)}` : "Último uso: sin fecha"));
+    if (enWindows) { if (a.pide_admin) l.append(nodo("span", "", "Windows pedirá permiso para quitarla")); }
+    else l.append(nodo("span", "", a.ultimo_uso ? `Último uso: ${dia(a.ultimo_uso)}` : "Último uso: sin fecha"));
     if (a.protegida) l.append(nodo("span", "ojo", a.protegida));
     const d = abiertas.has(a.id) ? detalles.get(a.id) : undefined;
     const b = boton("Detalles", "excluir despliega", `Detalles de ${a.nombre}`, () => void intentar(() => desplegar(a)));
@@ -897,7 +916,7 @@ function pintarApps(): void {
     b.dataset.app = a.id;
     b.setAttribute("aria-expanded", String(!!d));
     b.setAttribute("aria-controls", `p-${n}`);
-    f.append(l, nodo("span", "tam", a.bytes === undefined ? "…" : tam(a.bytes)), b);
+    f.append(l, nodo("span", "tam", a.bytes === undefined ? "…" : enWindows && !a.bytes ? "–" : tam(a.bytes)), b);
     if (a.protegida) f.append(boton("Ajustes", "excluir", `Ver en Ajustes quién protege ${a.nombre}`, () => ver("ajustes")));
     else f.append(boton("Desinstalar", "excluir quita", `Desinstalar ${a.nombre}`, () => void intentar(() => prepararApp(a.id))));
     return d ? [f, detalle(a, d, `p-${n}`)] : [f];
@@ -922,8 +941,10 @@ async function listarApps(): Promise<void> {
       if (!pendiente) { pendiente = true; setTimeout(() => { pendiente = false; pintarApps(); }, 250); }
     };
     await invoke("medir_apps", { canal });
+    // Windows no da el tamaño de todas: que no parezca que se siguen midiendo.
+    if (enWindows) for (const a of apps) a.bytes ??= 0;
     pintarApps();
-    $("p-estado").textContent = `${apps.length} apps. Las que trae macOS no aparecen porque no se pueden quitar.`;
+    $("p-estado").textContent = `${apps.length} apps. ${segun("Las que trae macOS no aparecen porque no se pueden quitar.", "Lo que es parte de Windows no aparece.")}`;
   } finally {
     b.disabled = false;
   }
@@ -932,6 +953,7 @@ async function listarApps(): Promise<void> {
 async function prepararApp(id: string): Promise<void> {
   const p = await invoke<Preparada>("preparar_app", { id });
   if (p.impedimento) return avisar(`Ahora no se puede quitar ${p.nombre}`, p.impedimento);
+  if (enWindows) return desinstalarEnWindows(id, p);
   if (p.existe && p.con_finder) {
     abrir(`Quita ${p.nombre} desde Finder`, "macOS pide tu contraseña para esta app, y CleanBOX nunca la usa. Arrástrala a la Papelera en Finder y vuelve aquí para quitar lo que deje.",
       p.avisos.map((a) => dato(a, "")), "", "Ver en Finder", "Cancelar");
@@ -948,6 +970,29 @@ async function prepararApp(id: string): Promise<void> {
     return;
   }
   mostrarApp(id, p);
+}
+
+/** En Windows cada programa trae su desinstalador: CleanBOX solo lo abre. */
+function desinstalarEnWindows(id: string, p: Preparada): void {
+  if (!p.existe) {
+    avisar(`${p.nombre} ya no está`, "No hay nada que desinstalar.");
+    return void intentar(listarApps);
+  }
+  const a = apps.find((x) => x.id === id);
+  abrir(`¿Desinstalar ${p.nombre}?`,
+    a?.de_tienda ? "La quita Windows, como desde el menú Inicio. CleanBOX no borra su carpeta."
+      : `Se abre el desinstalador del propio programa: sigue sus pasos. ${a?.pide_admin ? "Windows te pedirá permiso." : "Windows puede pedirte permiso."} CleanBOX no borra su carpeta, así que puede quedar algo guardado.`,
+    [dato(p.nombre, "La app", nodo("span", "tam", p.bytes ? tam(p.bytes) : "–"))], p.avisos.join(" "), "Desinstalar", "Cancelar", "Entiendo que no se puede deshacer");
+  const b = $("d-si");
+  b.classList.add("peligro");
+  b.onclick = () => { if (aceptado()) void intentar(() => ejecutar("desinstalar_app", { id }, 1, () => void intentar(listarApps))); };
+}
+
+function resultadoApp(l: Limpieza): void {
+  const bien = l.hechos.length > 0 && l.hechos.every((h) => h.estado === "hecho");
+  abrir(bien ? "App desinstalada" : "No se ha terminado de desinstalar",
+    bien ? "Vuelvo a mirar qué apps tienes." : "Si su desinstalador sigue abierto, termínalo y pulsa Actualizar en Apps.",
+    l.hechos.map((h) => dato(h.nombre, h.motivo ?? (h.estado === "hecho" ? "Desinstalada" : "Sigue instalada"))), "", null, "Cerrar");
 }
 
 function mostrarApp(id: string, p: Preparada): void {
@@ -975,7 +1020,7 @@ function mostrarApp(id: string, p: Preparada): void {
     const borra = modo === "definitivo";
     abrir(p.existe ? `¿Desinstalar ${p.nombre}?` : `¿Quitar lo que ha dejado ${p.nombre}?`,
       p.restos.length ? "Marca lo que también quieres quitar." : "No he encontrado nada más guardado con su nombre.",
-      filas, nota, borra ? "Eliminar del todo" : "Mover a la Papelera", "Cancelar", borra ? "Entiendo que no se puede deshacer" : "");
+      filas, nota, borra ? "Eliminar del todo" : `Mover a la ${PAPELERA}`, "Cancelar", borra ? "Entiendo que no se puede deshacer" : "");
     $("d-modo").hidden = false;
     alCambiar = poner;
     const como = modo;
@@ -1040,7 +1085,34 @@ function sumarVirus(): void {
   $<HTMLButtonElement>("x-quitar").disabled = !xMarcados.size;
 }
 
+/** En Windows no se buscan virus: se enseña cómo está el antivirus y se lleva a su ventana. */
+function pintarDefensa(d: Defensa | null): void {
+  const otro = d?.nombre && !/defender/i.test(d.nombre) ? d.nombre : null;
+  const [titulo, texto] = otro
+    ? [`Tu antivirus es ${otro}`, "Microsoft Defender suele quedarse en reposo cuando hay otro. Comprueba en Seguridad de Windows que esté al día."]
+    : !d || d.activo === null
+      ? ["No sé si Microsoft Defender está activo", "Windows no me lo ha dicho. Compruébalo en Seguridad de Windows."]
+      : !d.activo
+        ? ["Microsoft Defender está desactivado", "Este equipo puede estar sin protección. Actívalo en Seguridad de Windows."]
+        : d.tiempo_real === false
+          ? ["Microsoft Defender no vigila ahora mismo", "Está activo, pero su protección en tiempo real está apagada. Enciéndela en Seguridad de Windows."]
+          : ["Microsoft Defender está activo", d.tiempo_real ? "Vigila los archivos en tiempo real. Para analizar el equipo ahora, abre Seguridad de Windows." : "No sé si su protección en tiempo real está encendida. Compruébalo en Seguridad de Windows."];
+  const t = nodo("article", "tarjeta consejo");
+  const que = nodo("div");
+  que.append(nodo("h2", "", titulo), nodo("p", "", texto));
+  t.append(que, boton("Abrir Seguridad de Windows", "", "Abrir Seguridad de Windows", () => void intentar(() => invoke("abrir_seguridad"))));
+  const fechaDe = (n: number | null): string => (n ? dia(n) : "No se sabe");
+  $("x-lista").replaceChildren(t,
+    ...(d && !otro && d.activo !== null ? [caja([dato("Último análisis", fechaDe(d.ultima)), dato("Última actualización", fechaDe(d.actualizado))], "")] : []),
+    nodo("p", "pie", `CleanBOX no busca virus por su cuenta en Windows, porque de eso ya se encarga ${otro ?? "Microsoft Defender"}. Aquí solo ves lo que dice Windows.`));
+}
+
+async function verDefensa(): Promise<void> {
+  pintarDefensa(await invoke<Defensa>("estado_defensa").catch(() => null));
+}
+
 function pintarVirus(): void {
+  if (enWindows) { $("x-lista").replaceChildren(caja([], "Mirando cómo está tu antivirus…")); return; }
   const r = revision;
   if (!r) { $("x-lista").replaceChildren(caja([], "Pulsa Buscar. Suele tardar menos de un minuto y solo lee. Mientras busca, el Mac puede ir algo más lento.")); sumarVirus(); return; }
   const filas = (conocido: boolean): HTMLElement[] => r.lista.filter((a) => a.conocido === conocido).map((a, n) => {
@@ -1088,16 +1160,18 @@ const ram = (b: number): string => (b >= 2 ** 30 ? `${numero.format(b / 2 ** 30)
 function pintarMemoria(m: Equipo | null, tuyos: number): void {
   $("f-memoria").hidden = !m;
   if (!m) { $("f-estado").textContent = `Tus programas usan ${ram(tuyos)} de memoria.`; return; }
-  $("f-estado").textContent = "Lo que usa la memoria del Mac y qué puedes cerrar.";
+  $("f-estado").textContent = segun("Lo que usa la memoria del Mac y qué puedes cerrar.", "Lo que usa la memoria del equipo y qué puedes cerrar.");
   $("f-usada").textContent = ram(m.usada);
   $("f-total").textContent = `en uso de ${Math.round(m.total / 2 ** 30)} GB`;
   const mios = Math.min(tuyos, m.usada);
-  const partes: [string, string, number][] = [["mios", "Tus programas", mios], ["mac", "macOS", m.usada - mios], ["soltable", "Archivos recientes", m.archivos], ["nada", "Libre", Math.max(0, m.total - m.usada - m.archivos)]];
+  // Windows puede no dar este dato: entonces no se nombra.
+  const recientes = !enWindows || m.archivos > 0;
+  const partes: [string, string, number][] = [["mios", "Tus programas", mios], ["mac", SISTEMA, m.usada - mios], ...(recientes ? [["soltable", "Archivos recientes", m.archivos] as [string, string, number]] : []), ["nada", "Libre", Math.max(0, m.total - m.usada - (m.archivos || 0))]];
   $("f-barra").replaceChildren(...partes.map(([c, , n]) => { const s = nodo("i", c); s.style.flexGrow = String(n / m.total); return s; }));
   $("f-leyenda").replaceChildren(...partes.map(([c, t, n]) => { const s = nodo("span"); s.append(nodo("i", c), t, nodo("b", "", ram(n))); return s; }));
-  $("f-presion").textContent = m.presion >= 4 ? "Falta memoria: cierra algo de la lista." : m.presion === 2 ? "Va justa: cerrar algo de la lista ayudará." : "Va bien: no hace falta cerrar nada.";
+  $("f-presion").textContent = enWindows && !m.presion ? "" : m.presion >= 4 ? "Falta memoria: cierra algo de la lista." : m.presion === 2 ? "Va justa: cerrar algo de la lista ayudará." : "Va bien: no hace falta cerrar nada.";
   const dias = Math.floor(m.encendido / 86400);
-  $("f-mac").textContent = `Lo de macOS es aproximado: son cientos de procesos pequeños que el sistema necesita y que CleanBOX no cierra. ${dias >= 3 ? `Tu Mac lleva ${dias} días encendido: si esa parte crece, reiniciar la reduce.` : "Si crece mucho, reiniciar el Mac la reduce."} Los archivos recientes se sueltan solos cuando hace falta.`;
+  $("f-mac").textContent = `Lo de ${SISTEMA} es aproximado: son cientos de procesos pequeños que el sistema necesita y que CleanBOX no cierra. ${dias >= 3 ? `${segun("Tu Mac", "Tu equipo")} lleva ${dias} días encendido: si esa parte crece, reiniciar la reduce.` : segun("Si crece mucho, reiniciar el Mac la reduce.", "Si crece mucho, reiniciar el equipo la reduce.")}${recientes ? " Los archivos recientes se sueltan solos cuando hace falta." : ""}`;
 }
 
 async function listarProgramas(): Promise<void> {
@@ -1122,9 +1196,9 @@ function pedirCierre(p: Abierto): void {
     const r = await invoke<"cerrado" | "sigue" | "reabierto">("cerrar_programa", { id: p.id });
     if (r === "cerrado") dialogo.close();
     else if (r === "sigue") avisar(`${p.nombre} sigue abierto`, "Puede que te esté preguntando si quieres guardar. CleanBOX no lo fuerza.");
-    else avisar(`${p.nombre} se ha vuelto a abrir`, /opencode/i.test(p.nombre)
+    else avisar(`${p.nombre} se ha vuelto a abrir`, !enWindows && /opencode/i.test(p.nombre)
       ? "macOS lo mantiene en marcha. Para pararlo, escribe en Terminal: opencode service stop"
-      : "Algo lo abre solo. Puedes quitarlo en Ajustes, en Ítems de inicio.");
+      : segun("Algo lo abre solo. Puedes quitarlo en Ajustes, en Ítems de inicio.", "Algo lo abre solo. Mira en Configuración, en Apps de inicio."));
     await listarProgramas();
   });
 }
@@ -1289,28 +1363,29 @@ function pintarResumen(): void {
     e.toggleAttribute("disabled", en.disabled);
     return e;
   };
-  const falta = (b: string): string => sinMirar[b]?.length ? ` Sin contar ${new Intl.ListFormat("es").format(sinMirar[b]!)}: macOS no deja mirar ahí.` : "";
+  const falta = (b: string): string => sinMirar[b]?.length ? ` Sin contar ${new Intl.ListFormat("es").format(sinMirar[b]!)}: ${SISTEMA} no deja mirar ahí.` : "";
   const cifra = (b: number | null): HTMLElement => nodo("span", "tam", b === null ? "–" : tam(b));
   const p = rPapelera ? enPapelera : [];
   const grandes = buscado ? archivos.filter((a) => a.bytes >= minimo * 1e6) : null;
   // Al repintar se pierde el botón pulsado: con teclado habría que empezar de nuevo.
   const foco = [...$("r-lista").querySelectorAll(".dato")].findIndex((d) => d.contains(document.activeElement));
   $("r-lista").replaceChildren(caja([
-    dato("Papelera", !rPapelera ? "Lo que tiraste sigue ocupando hasta que lo eliminas." : !p ? "macOS no deja ver cuánto ocupa sin «Acceso total al disco»." : p.length ? `${p.length} ${p.length === 1 ? "elemento sigue" : "elementos siguen"} ocupando hasta que los elimines.` : "Está vacía.",
-      cifra(rPapelera && p ? total(p) : null), ir("Ver", "Ver la Papelera", "papelera")),
-    dato("Copias de Time Machine", !rCopias ? "Copias que macOS guarda en este disco." : rCopias.cuantas ? `${rCopias.cuantas} en este disco. macOS suele borrarlas en un día.` : "No hay ninguna en este disco.",
-      cifra(rCopias?.bytes ?? null), ir("Ver", "Ver las copias de Time Machine", "tm")),
+    dato(PAPELERA, !rPapelera ? "Lo que tiraste sigue ocupando hasta que lo eliminas." : !p ? segun("macOS no deja ver cuánto ocupa sin «Acceso total al disco».", "Windows no me ha dejado ver cuánto ocupa.") : p.length ? `${p.length} ${p.length === 1 ? "elemento sigue" : "elementos siguen"} ocupando hasta que los elimines.` : "Está vacía.",
+      cifra(rPapelera && p ? total(p) : null), ir("Ver", `Ver la ${PAPELERA}`, "papelera")),
+    ...(enWindows ? [] : [dato("Copias de Time Machine", !rCopias ? "Copias que macOS guarda en este disco." : rCopias.cuantas ? `${rCopias.cuantas} en este disco. macOS suele borrarlas en un día.` : "No hay ninguna en este disco.",
+      cifra(rCopias?.bytes ?? null), ir("Ver", "Ver las copias de Time Machine", "tm"))]),
     dato("Proyectos", yBuscado && !proyectos.length ? `No hay nada que limpiar.${falta("y-buscar")}` : `Dependencias y compilaciones que se vuelven a crear.${falta("y-buscar")}`,
       cifra(yBuscado ? total(proyectos) : null), busca(yBuscado, "en tus proyectos", "proyectos", "y-buscar")),
     dato("Archivos grandes", `${grandes ? `${grandes.length} de más de ${minimo} MB en tus carpetas.` : "Los que más ocupan en tus carpetas."}${falta("a-buscar")}`,
       cifra(grandes && total(grandes)), busca(buscado, "archivos grandes", "archivos", "a-buscar")),
-    dato("Apps", "Las que ya no usas y lo que dejan guardado.", ir("Ver", "Ver las apps", "apps")),
+    dato("Apps", segun("Las que ya no usas y lo que dejan guardado.", "Los programas que puedes desinstalar."), ir("Ver", "Ver las apps", "apps")),
   ], ""));
   if (foco >= 0) $("r-lista").querySelectorAll<HTMLElement>(".dato")[foco]?.querySelector("button")?.focus();
 }
 
 /** Avisa si una copia vieja de Time Machine esconde espacio. Es rápido y no pide permisos. */
 async function mirarAtasco(): Promise<void> {
+  if (enWindows) return;
   const xs = await invoke<string[]>("listar_copias");
   const viejas = xs.filter(antigua);
   const c = viejas.length ? await invoke<EstadoCopias>("estado_copias") : null;
@@ -1331,6 +1406,7 @@ async function mirarResto(): Promise<void> {
   enPapelera = await invoke<EnPapelera[] | null>("ver_papelera");
   rPapelera = true;
   pintarResumen();
+  if (enWindows) return;
   await mirarAtasco();
   const xs = await invoke<string[]>("listar_copias");
   rCopias = { cuantas: xs.length, bytes: xs.length ? await medirCopias(xs) : 0 };
@@ -1344,8 +1420,8 @@ async function leerEspacio(): Promise<void> {
   $("total").textContent = `de ${gb(e.total)}`;
   $("pie").textContent = `${gb(e.libre)} libres de ${gb(e.total)}`;
   $("sistema").textContent = e.segun_sistema && e.segun_sistema > e.libre + 1e9
-    ? `macOS dice que hay ${gb(e.segun_sistema)} disponibles, porque suma ${gb(e.segun_sistema - e.libre)} que puede recuperar cuando haga falta.`
-    : "Coincide con lo que dice macOS.";
+    ? `${SISTEMA} dice que hay ${gb(e.segun_sistema)} disponibles, porque suma ${gb(e.segun_sistema - e.libre)} que puede recuperar cuando haga falta.`
+    : enWindows && e.segun_sistema === null ? "" : `Coincide con lo que dice ${SISTEMA}.`;
   $("uso").style.transform = `scaleX(${1 - e.libre / e.total})`;
 }
 
@@ -1379,6 +1455,7 @@ async function analizar(): Promise<void> {
 }
 
 for (const [id, texto, d] of MENU) {
+  if (enWindows && id === "tm") continue;
   const b = document.createElement("button");
   b.dataset.id = id;
   b.append(icono(d), nodo("span", "", texto));
@@ -1459,9 +1536,9 @@ $("vaciar").onclick = () => {
   });
 };
 $("borrar").onclick = () => {
-  abrir("¿Borrar CleanBOX de este equipo?", "La app se cerrará y no se puede deshacer. Tendrás que volver a copiarla para usarla.",
-    [dato("La app", ""), dato("Tus ajustes y protecciones", ""), dato("El historial", ""), dato("Los permisos que le hayas dado y sus archivos temporales", "")],
-    "Lo que ya moviste a la Papelera se queda en la Papelera.", "Borrar CleanBOX", "Cancelar", "Entiendo que se borra CleanBOX entera");
+  abrir("¿Borrar CleanBOX de este equipo?", `La app se cerrará y no se puede deshacer. Tendrás que volver a ${segun("copiarla", "instalarla")} para usarla.`,
+    [dato("La app", ""), dato("Tus ajustes y protecciones", ""), dato("El historial", ""), dato(segun("Los permisos que le hayas dado y sus archivos temporales", "Sus archivos temporales"), "")],
+    `Lo que ya moviste a la ${PAPELERA} se queda en la ${PAPELERA}.`, "Borrar CleanBOX", "Cancelar", "Entiendo que se borra CleanBOX entera");
   $("d-si").classList.add("peligro");
   $("d-si").onclick = () => { if (aceptado()) void intentar(() => invoke("borrar_cleanbox", { entiendo: true })); };
 };
@@ -1469,7 +1546,8 @@ $("borrar").onclick = () => {
 window.addEventListener("focus", () => {
   void leerEspacio().catch(() => undefined);
   if (!$("v-papelera").hidden && !dialogo.open) void verPapelera().catch(() => undefined);
-  if (!$("v-ajustes").hidden) void verPermisos().catch(() => undefined);
+  if (enWindows && !$("v-virus").hidden) void verDefensa().catch(() => undefined);
+  if (!enWindows && !$("v-ajustes").hidden) void verPermisos().catch(() => undefined);
 });
 ver("resumen");
 sumar();
@@ -1480,7 +1558,7 @@ pintarRestos();
 pintarVirus();
 pintarMapa();
 await intentar(async () => {
-  const i = await invoke<Inicio>("inicio");
+  const i = primero ?? await invoke<Inicio>("inicio");
   ({ preferencias: prefs, historial, nombres } = i);
   modo = prefs.modo;
   $("version").textContent = i.version;

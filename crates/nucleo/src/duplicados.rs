@@ -1,12 +1,12 @@
 //! Archivos idénticos. Se comparan enteros, byte a byte: ni el nombre ni la fecha deciden.
-use crate::archivos::{banderas, BIBLIOTECAS, CARPETAS, PAQUETES, SIN_DESCARGAR};
+use crate::archivos::{carpetas, en_la_nube, oculto, BIBLIOTECAS, PAQUETES};
 use crate::limpiar::Huella;
 use rayon::prelude::*;
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::hash::{Hash, Hasher};
 use std::io::{ErrorKind, Read, Seek, SeekFrom};
-use std::os::unix::fs::MetadataExt;
+use crate::meta::Meta;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -52,20 +52,19 @@ pub fn buscar(usuario: &Path, minimo: u64) -> Busqueda {
     let (vistos, sin_permiso) = (Mutex::new(HashMap::<u64, Vec<Visto>>::new()), Mutex::new(Vec::new()));
     // Un archivo con dos nombres no es una copia.
     let inodos = Mutex::new(HashSet::new());
-    CARPETAS.par_iter().for_each(|&(dir, nombre)| {
-        let base = usuario.join(dir);
-        let Ok(m) = fs::symlink_metadata(&base) else { return };
+    carpetas(usuario).par_iter().for_each(|(base, nombre)| {
+        let Ok(m) = fs::symlink_metadata(base) else { return };
         if !m.is_dir() {
             return;
         }
-        if fs::read_dir(&base).is_err_and(|e| e.kind() == ErrorKind::PermissionDenied) {
-            sin_permiso.lock().unwrap().push(nombre);
+        if fs::read_dir(base).is_err_and(|e| e.kind() == ErrorKind::PermissionDenied) {
+            sin_permiso.lock().unwrap().push(*nombre);
             return;
         }
-        recorrer(&base, m.dev(), minimo, &inodos, &vistos);
+        recorrer(base, m.dev(), minimo, &inodos, &vistos);
     });
     let candidatos: Vec<Vec<Visto>> = vistos.into_inner().unwrap().into_values().filter(|v| v.len() > 1).collect();
-    let mut grupos: Vec<Grupo> = candidatos.into_par_iter().flat_map_iter(separar).collect();
+    let mut grupos: Vec<Grupo> = candidatos.into_par_iter().map(sin_repetir).flat_map_iter(separar).collect();
     grupos.sort_by(|a, b| b.sobra().cmp(&a.sobra()).then_with(|| a.copias[0].huella.ruta.cmp(&b.copias[0].huella.ruta)));
     let mut sin_permiso = sin_permiso.into_inner().unwrap();
     sin_permiso.sort_unstable();
@@ -78,7 +77,7 @@ fn recorrer(dir: &Path, volumen: u64, minimo: u64, inodos: &Mutex<HashSet<u64>>,
     for e in lista.flatten() {
         let nombre = e.file_name().to_string_lossy().into_owned();
         let Ok(m) = e.metadata() else { continue };
-        if nombre.starts_with('.') || m.dev() != volumen || banderas(&m) & SIN_DESCARGAR != 0 {
+        if oculto(&nombre, &m) || m.dev() != volumen || en_la_nube(&m) {
             continue;
         }
         let ruta = e.path();
@@ -88,11 +87,23 @@ fn recorrer(dir: &Path, volumen: u64, minimo: u64, inodos: &Mutex<HashSet<u64>>,
             if !crate::proyectos::es_generada(&nombre) && !PAQUETES.contains(&ext.as_str()) && !BIBLIOTECAS.contains(&ext.as_str()) {
                 dentro.push(ruta);
             }
-        } else if m.is_file() && m.len() >= minimo && inodos.lock().unwrap().insert(m.ino()) {
+        } else if m.is_file() && m.len() >= minimo && (cfg!(windows) || inodos.lock().unwrap().insert(m.ino())) {
             vistos.lock().unwrap().entry(m.len()).or_default().push(Visto { ruta, modificado: m.mtime(), bytes: m.blocks() * 512 });
         }
     }
     dentro.par_iter().for_each(|d| recorrer(d, volumen, minimo, inodos, vistos));
+}
+
+/// Windows no da el número del archivo al listar la carpeta: se pide solo para los que pueden estar repetidos.
+#[cfg(windows)]
+fn sin_repetir(mut v: Vec<Visto>) -> Vec<Visto> {
+    let mut vistos = HashSet::new();
+    v.retain(|x| crate::meta::identidad(&x.ruta).is_ok_and(|i| vistos.insert(i)));
+    v
+}
+#[cfg(not(windows))]
+fn sin_repetir(v: Vec<Visto>) -> Vec<Visto> {
+    v
 }
 
 /// De archivos con el mismo tamaño, saca los que son idénticos.
@@ -139,8 +150,17 @@ fn parece_copia(r: &Path) -> bool {
     numerada || n.contains(" copia") || n.contains(" copy") || r.iter().any(|t| t == "Downloads")
 }
 
+/// OneDrive puede haber dejado el archivo solo en la nube después de verlo.
+fn abrir(r: &Path) -> std::io::Result<File> {
+    #[cfg(windows)]
+    if en_la_nube(&fs::symlink_metadata(r)?) {
+        return Err(std::io::Error::other("está en la nube"));
+    }
+    File::open(r)
+}
+
 fn puntas(r: &Path) -> std::io::Result<u64> {
-    let mut f = File::open(r)?;
+    let mut f = abrir(r)?;
     let largo = f.metadata()?.len();
     let mut h = std::collections::hash_map::DefaultHasher::new();
     let mut b = Vec::with_capacity(TROZO);
@@ -155,7 +175,7 @@ fn puntas(r: &Path) -> std::io::Result<u64> {
 
 /// Compara los dos archivos enteros.
 pub fn iguales(a: &Path, b: &Path) -> std::io::Result<bool> {
-    let (mut fa, mut fb) = (File::open(a)?, File::open(b)?);
+    let (mut fa, mut fb) = (abrir(a)?, abrir(b)?);
     if fa.metadata()?.len() != fb.metadata()?.len() {
         return Ok(false);
     }

@@ -1,22 +1,38 @@
 //! Archivos grandes, Apps, Segundo plano y Time Machine.
 //! Las pantallas solo mandan el identificador de algo que ya se les enseñó.
 use crate::{anotar, aparte, cambiar, casa, casa_falsa, con_sistema, corta, turno, Res};
-use nucleo::apps::{self, App, Resto};
+use nucleo::apps::{self, App};
+#[cfg(not(windows))]
+use nucleo::apps::Resto;
 use nucleo::archivos::{self, Archivo};
 use nucleo::datos::{Datos, Limpieza, Preferencias, Recuerdo, Tipo};
-use nucleo::limpiar::{quitar_uno, sin_enlaces, Estado, Hecho, Huella, Modo};
+use nucleo::limpiar::{quitar_uno, Estado, Hecho, Modo};
+#[cfg(not(windows))]
+use nucleo::limpiar::{sin_enlaces, Huella};
 use nucleo::medir::medir;
+use nucleo::meta::canonica;
 use nucleo::permisos::{self, Estado as Acceso, Permiso, PERMISOS};
 use nucleo::procesos::{self, Programa};
 use nucleo::proteger::{self as proteccion, Proteccion};
+#[cfg(not(windows))]
 use nucleo::devolver::{self, Fallo};
+#[cfg(not(windows))]
 use nucleo::huerfanos::{self, Huerfano};
-use nucleo::{copias, duplicados, mac, mapa, papelera, proyectos, virus};
+#[cfg(not(windows))]
+use nucleo::{copias, virus};
+use nucleo::{duplicados, sistema, mapa, papelera, proyectos};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 use tauri::{ipc::Channel, AppHandle, Manager};
+
+// Dentro de este módulo para que use lo común. Las órdenes que comparten nombre las ve igual la pantalla.
+#[cfg(windows)]
+#[path = "secciones_win.rs"]
+mod win;
+#[cfg(windows)]
+pub use win::*;
 
 /// Se busca desde aquí; la pantalla filtra por encima sin volver a buscar.
 const GRANDE_MIN: u64 = 50_000_000;
@@ -25,14 +41,20 @@ const GRANDE_MIN: u64 = 50_000_000;
 #[derive(Default)]
 pub struct Vistos {
     archivos: Mutex<HashMap<String, Archivo>>,
+    #[cfg(not(windows))]
     apps: Mutex<HashMap<String, (App, Vec<Resto>)>>,
+    #[cfg(windows)]
+    apps: Mutex<HashMap<String, win::Programada>>,
     programas: Mutex<HashMap<String, Programa>>,
     proyectos: Mutex<HashMap<String, proyectos::Proyecto>>,
     duplicados: Mutex<Vec<duplicados::Grupo>>,
     mapa: Mutex<Option<mapa::Nodo>>,
     papelera: Mutex<HashMap<String, papelera::Cosa>>,
+    #[cfg(not(windows))]
     huerfanos: Mutex<HashMap<String, Huerfano>>,
+    #[cfg(not(windows))]
     amenazas: Mutex<HashMap<String, Amenaza>>,
+    #[cfg(not(windows))]
     limpios: Mutex<virus::Limpios>,
 }
 
@@ -104,7 +126,7 @@ pub async fn buscar_archivos(app: AppHandle) -> Res<Encontrados> {
                     bytes: a.bytes,
                     modificado: a.modificado,
                     biblioteca: a.biblioteca,
-                    nube: mac::en_icloud(r),
+                    nube: sistema::en_icloud(r),
                     protegida: quien(r, &casa, &ps),
                 }
             })
@@ -138,6 +160,7 @@ pub async fn quitar_archivos(app: AppHandle, ids: Vec<String>, modo: Modo, entie
 
 // ---------- Apps
 
+#[cfg(not(windows))]
 fn raices(casa: &Path) -> Vec<PathBuf> {
     let mut v = vec![casa.join("Applications")];
     if casa_falsa().is_none() {
@@ -146,6 +169,7 @@ fn raices(casa: &Path) -> Vec<PathBuf> {
     v
 }
 
+#[cfg(not(windows))]
 #[derive(Serialize)]
 pub struct Instalada {
     id: String,
@@ -164,6 +188,7 @@ pub struct Tamano {
     bytes: u64,
 }
 
+#[cfg(not(windows))]
 /// Devuelve la lista enseguida. Los tamaños se piden aparte porque tardan más.
 #[tauri::command]
 pub async fn listar_apps(app: AppHandle) -> Res<Vec<Instalada>> {
@@ -175,7 +200,7 @@ pub async fn listar_apps(app: AppHandle) -> Res<Vec<Instalada>> {
         let lista = v
             .iter()
             .map(|a| Instalada {
-                ultimo_uso: mac::ultimo_uso(&a.huella.ruta),
+                ultimo_uso: sistema::ultimo_uso(&a.huella.ruta),
                 id: clave(&a.huella.ruta),
                 nombre: a.nombre.clone(),
                 con_finder: a.con_finder,
@@ -191,6 +216,7 @@ pub async fn listar_apps(app: AppHandle) -> Res<Vec<Instalada>> {
     .await
 }
 
+#[cfg(not(windows))]
 #[tauri::command]
 pub async fn medir_apps(app: AppHandle, canal: Channel<Tamano>) -> Res<()> {
     aparte(move || {
@@ -214,12 +240,14 @@ pub struct DetalleApp {
     donde: String,
 }
 
+#[cfg(not(windows))]
 fn conocida(app: &AppHandle, id: &str) -> Res<App> {
     let vistos = app.state::<Vistos>();
     let a = tomar(&vistos.apps)?.get(id).map(|(a, _)| a.clone());
     a.ok_or_else(|| "Esa app ya no está en la lista. Actualízala.".into())
 }
 
+#[cfg(not(windows))]
 #[tauri::command]
 pub async fn detalle_app(app: AppHandle, id: String) -> Res<DetalleApp> {
     aparte(move || {
@@ -230,6 +258,7 @@ pub async fn detalle_app(app: AppHandle, id: String) -> Res<DetalleApp> {
     .await
 }
 
+#[cfg(not(windows))]
 /// Abre el navegador con el nombre de la app. Solo cuando lo pide el usuario: CleanBOX no se conecta.
 #[tauri::command]
 pub async fn buscar_app(app: AppHandle, id: String) -> Res<()> {
@@ -244,6 +273,7 @@ pub async fn buscar_app(app: AppHandle, id: String) -> Res<()> {
     .await
 }
 
+#[cfg(not(windows))]
 #[derive(Serialize)]
 pub struct RestoVisto {
     id: String,
@@ -252,6 +282,7 @@ pub struct RestoVisto {
     datos: bool,
 }
 
+#[cfg(not(windows))]
 #[derive(Serialize)]
 pub struct Preparada {
     nombre: String,
@@ -266,10 +297,12 @@ pub struct Preparada {
     otra_copia: bool,
 }
 
+#[cfg(not(windows))]
 fn existe(a: &App) -> bool {
     a.huella.ruta.symlink_metadata().is_ok()
 }
 
+#[cfg(not(windows))]
 fn frena(a: &App, casa: &Path, ps: &[Proteccion]) -> Option<String> {
     quien(&a.huella.ruta, casa, ps).or_else(|| {
         let abierta = procesos::app_abierta(&a.huella.ruta);
@@ -277,6 +310,7 @@ fn frena(a: &App, casa: &Path, ps: &[Proteccion]) -> Option<String> {
     })
 }
 
+#[cfg(not(windows))]
 #[tauri::command]
 pub async fn preparar_app(app: AppHandle, id: String) -> Res<Preparada> {
     aparte(move || {
@@ -316,6 +350,7 @@ pub async fn preparar_app(app: AppHandle, id: String) -> Res<Preparada> {
     .await
 }
 
+#[cfg(not(windows))]
 /// Quita la app y después los restos elegidos. Si la app no se va, los restos no se tocan.
 #[tauri::command]
 pub async fn desinstalar_app(app: AppHandle, id: String, restos: Vec<String>, modo: Modo, entiendo: bool, canal: Channel<Hecho>) -> Res<Limpieza> {
@@ -362,6 +397,7 @@ pub async fn desinstalar_app(app: AppHandle, id: String, restos: Vec<String>, mo
 
 // ---------- Restos de apps que ya no están
 
+#[cfg(not(windows))]
 #[derive(Serialize)]
 pub struct HuerfanoVisto {
     id: String,
@@ -373,6 +409,7 @@ pub struct HuerfanoVisto {
     protegida: Option<String>,
 }
 
+#[cfg(not(windows))]
 fn huerfanos_de(casa: &Path) -> Res<Vec<Huerfano>> {
     let mut ids: Vec<String> = apps::listar(&raices(casa), Path::new("/")).into_iter().flat_map(|a| [a.id.unwrap_or_default(), a.nombre]).filter(|i| !i.is_empty()).collect();
     if casa_falsa().is_none() {
@@ -384,6 +421,7 @@ fn huerfanos_de(casa: &Path) -> Res<Vec<Huerfano>> {
     Ok(huerfanos::buscar(casa, &ids))
 }
 
+#[cfg(not(windows))]
 #[tauri::command]
 pub async fn buscar_restos(app: AppHandle) -> Res<Vec<HuerfanoVisto>> {
     aparte(move || {
@@ -409,6 +447,7 @@ pub async fn buscar_restos(app: AppHandle) -> Res<Vec<HuerfanoVisto>> {
     .await
 }
 
+#[cfg(not(windows))]
 #[tauri::command]
 pub async fn quitar_restos(app: AppHandle, ids: Vec<String>, modo: Modo, entiendo: bool, canal: Channel<Hecho>) -> Res<Limpieza> {
     aparte(move || {
@@ -436,6 +475,7 @@ pub async fn quitar_restos(app: AppHandle, ids: Vec<String>, modo: Modo, entiend
 
 // ---------- Virus
 
+#[cfg(not(windows))]
 /// Algo que se puede quitar desde la lista.
 struct Amenaza {
     nombre: String,
@@ -445,6 +485,7 @@ struct Amenaza {
     fichas: Vec<Huella>,
 }
 
+#[cfg(not(windows))]
 #[derive(Serialize)]
 pub struct AmenazaVista {
     id: String,
@@ -460,6 +501,7 @@ pub struct AmenazaVista {
     protegida: Option<String>,
 }
 
+#[cfg(not(windows))]
 #[derive(Serialize)]
 pub struct Revision {
     reglas: usize,
@@ -471,6 +513,7 @@ pub struct Revision {
     lista: Vec<AmenazaVista>,
 }
 
+#[cfg(not(windows))]
 fn carpetas_de_arranque(casa: &Path) -> Vec<PathBuf> {
     let mut v = vec![casa.join("Library/LaunchAgents")];
     if casa_falsa().is_none() {
@@ -479,14 +522,17 @@ fn carpetas_de_arranque(casa: &Path) -> Vec<PathBuf> {
     v
 }
 
+#[cfg(not(windows))]
 fn con_finder(ruta: &Path) -> bool {
     !ruta.parent().is_some_and(apps::escribible) || (ruta.is_dir() && !apps::escribible(ruta))
 }
 
+#[cfg(not(windows))]
 fn huella_de(ruta: &Path) -> Option<Huella> {
     if ruta.is_dir() { Huella::de(ruta) } else { Huella::exacta(ruta) }
 }
 
+#[cfg(not(windows))]
 /// Solo lee. Las reglas son las de Apple; con un usuario falso, las que haya en su carpeta.
 #[tauri::command]
 pub async fn buscar_virus(app: AppHandle, canal: Channel<u64>) -> Res<Revision> {
@@ -565,8 +611,10 @@ pub async fn buscar_virus(app: AppHandle, canal: Channel<u64>) -> Res<Revision> 
     .await
 }
 
+#[cfg(not(windows))]
 const PIDE_CLAVE: &str = "macOS pide la contraseña de administrador. Pulsa «Ver en Finder» y llévalo tú a la Papelera.";
 
+#[cfg(not(windows))]
 /// Quita primero lo que lo abre solo, después lo cierra y al final lo quita: así no vuelve a arrancar a mitad.
 #[tauri::command]
 pub async fn quitar_virus(app: AppHandle, ids: Vec<String>, modo: Modo, entiendo: bool, canal: Channel<Hecho>) -> Res<Limpieza> {
@@ -619,6 +667,7 @@ pub async fn quitar_virus(app: AppHandle, ids: Vec<String>, modo: Modo, entiendo
 
 // ---------- Deshacer
 
+#[cfg(not(windows))]
 #[derive(Serialize)]
 pub struct Devuelto {
     historial: Vec<Limpieza>,
@@ -626,6 +675,7 @@ pub struct Devuelto {
     fallos: Vec<(String, String)>,
 }
 
+#[cfg(not(windows))]
 /// Devuelve a su sitio lo que una limpieza mandó a la Papelera: todo, o solo la línea `cual`.
 #[tauri::command]
 pub async fn devolver(app: AppHandle, momento: u64, cual: Option<usize>) -> Res<Devuelto> {
@@ -685,11 +735,20 @@ pub struct Abiertos {
 
 /// Con un usuario falso no se ven los programas de verdad.
 fn raiz(casa: &Path) -> PathBuf {
-    if casa_falsa().is_some() { casa.to_path_buf() } else { "/".into() }
+    if casa_falsa().is_some() {
+        casa.to_path_buf()
+    } else if cfg!(windows) {
+        // Cualquier disco: toda ruta empieza por la vacía.
+        PathBuf::new()
+    } else {
+        "/".into()
+    }
 }
 
 fn soy_yo(ruta: &Path) -> bool {
-    std::env::current_exe().and_then(|e| e.canonicalize()).is_ok_and(|e| e.starts_with(ruta))
+    // En Windows la misma ruta puede llegar con otras mayúsculas.
+    let real = if cfg!(windows) { canonica(ruta).unwrap_or_else(|_| ruta.into()) } else { ruta.into() };
+    std::env::current_exe().and_then(|e| canonica(&e)).is_ok_and(|e| e.starts_with(&real))
 }
 
 #[tauri::command]
@@ -752,19 +811,23 @@ pub async fn cerrar_programa(app: AppHandle, id: String) -> Res<Cierre> {
 
 // ---------- Time Machine
 
+#[cfg(not(windows))]
 fn tmutil(casa: &Path) -> PathBuf {
     if casa_falsa().is_some() { casa.join("tmutil") } else { copias::TMUTIL.into() }
 }
 
+#[cfg(not(windows))]
 fn montadas(casa: &Path) -> PathBuf {
     if casa_falsa().is_some() { casa.join("mount") } else { copias::MOUNT.into() }
 }
 
+#[cfg(not(windows))]
 #[tauri::command]
 pub async fn listar_copias(app: AppHandle) -> Res<Vec<String>> {
     aparte(move || copias::listar(&tmutil(&casa(&app)?))).await
 }
 
+#[cfg(not(windows))]
 #[derive(Serialize)]
 pub struct EstadoCopias {
     automaticas: Option<bool>,
@@ -775,6 +838,7 @@ pub struct EstadoCopias {
     leido: bool,
 }
 
+#[cfg(not(windows))]
 #[tauri::command]
 pub async fn estado_copias(app: AppHandle) -> Res<EstadoCopias> {
     aparte(move || {
@@ -786,6 +850,7 @@ pub async fn estado_copias(app: AppHandle) -> Res<EstadoCopias> {
     .await
 }
 
+#[cfg(not(windows))]
 /// Lo que se liberaría borrando estas copias. `None` si macOS no lo dice.
 fn liberan(casa: &Path, fechas: &[String]) -> Option<u64> {
     if casa_falsa().is_some() {
@@ -796,16 +861,19 @@ fn liberan(casa: &Path, fechas: &[String]) -> Option<u64> {
     copias::liberan(&copias::numeros(Path::new(copias::DISKUTIL)), fechas, &copias::ocupan)
 }
 
+#[cfg(not(windows))]
 #[tauri::command]
 pub async fn medir_copias(app: AppHandle, fechas: Vec<String>) -> Res<Option<u64>> {
     aparte(move || Ok(liberan(&casa(&app)?, &fechas))).await
 }
 
+#[cfg(not(windows))]
 #[tauri::command]
 pub async fn crear_copia(app: AppHandle) -> Res<String> {
     aparte(move || copias::crear(&tmutil(&casa(&app)?))).await
 }
 
+#[cfg(not(windows))]
 #[tauri::command]
 pub async fn borrar_copias(app: AppHandle, fechas: Vec<String>, entiendo: bool, canal: Channel<Hecho>) -> Res<Limpieza> {
     aparte(move || {
@@ -828,6 +896,7 @@ pub async fn borrar_copias(app: AppHandle, fechas: Vec<String>, entiendo: bool, 
 
 // ---------- Abrir Finder y Ajustes
 
+#[cfg(not(windows))]
 fn abrir(args: &[&str]) -> Res<()> {
     if casa_falsa().is_some() {
         return Ok(());
@@ -836,21 +905,34 @@ fn abrir(args: &[&str]) -> Res<()> {
     if e.success() { Ok(()) } else { Err("macOS no ha podido abrirlo.".into()) }
 }
 
-/// Señala en Finder un archivo o una app de las listas.
+/// Dónde está una app de la lista o, en Mac, algo que ha salido en Virus.
+#[cfg(not(windows))]
+fn de_apps(vistos: &Vistos, id: &str) -> Res<Option<PathBuf>> {
+    let esta = tomar(&vistos.apps)?.contains_key(id) || tomar(&vistos.amenazas)?.contains_key(id);
+    Ok(esta.then(|| id.into()))
+}
+
+#[cfg(not(windows))]
+fn senalar(ruta: &Path) -> Res<()> {
+    abrir(&["-R", &ruta.to_string_lossy()])
+}
+
+/// Señala en Finder, o en el Explorador de archivos, algo de las listas.
 #[tauri::command]
 pub async fn ver_en_finder(app: AppHandle, id: String) -> Res<()> {
     aparte(move || {
         let vistos = app.state::<Vistos>();
+        if let Some(r) = de_apps(&vistos, &id)? {
+            return senalar(&r);
+        }
         let conocido = tomar(&vistos.archivos)?.contains_key(&id)
-            || tomar(&vistos.apps)?.contains_key(&id)
             || tomar(&vistos.proyectos)?.contains_key(&id)
-            || tomar(&vistos.amenazas)?.contains_key(&id)
             || tomar(&vistos.duplicados)?.iter().flat_map(|g| &g.copias).any(|c| clave(&c.huella.ruta) == id)
             || tomar(&vistos.mapa)?.as_ref().is_some_and(|m| en_mapa(m, Path::new(&id)).is_some());
         if !conocido {
             return Err("Ya no está en la lista. Actualízala.".into());
         }
-        abrir(&["-R", &id])
+        senalar(Path::new(&id))
     })
     .await
 }
@@ -865,6 +947,7 @@ pub enum Panel {
     Musica,
 }
 
+#[cfg(not(windows))]
 #[tauri::command]
 pub async fn abrir_ajustes(panel: Panel) -> Res<()> {
     aparte(move || {
@@ -894,6 +977,9 @@ pub struct Carpeta {
 
 /// En las pruebas, los permisos dados son las líneas de un archivo del usuario falso.
 fn estado(p: &Permiso) -> Acceso {
+    if LIBRE {
+        return Acceso::Permitido;
+    }
     let Some(c) = casa_falsa() else {
         return if permisos::acceso_total() == Acceso::Permitido { Acceso::Permitido } else { p.estado() };
     };
@@ -901,13 +987,16 @@ fn estado(p: &Permiso) -> Acceso {
     if dados.lines().any(|l| l == p.id) { Acceso::Permitido } else { Acceso::SinPedir }
 }
 
+/// Windows no pide permiso para las carpetas del usuario.
+const LIBRE: bool = cfg!(windows);
+
 pub fn puede(id: &str) -> bool {
-    PERMISOS.iter().any(|p| p.id == id && estado(p) == Acceso::Permitido)
+    LIBRE || PERMISOS.iter().any(|p| p.id == id && estado(p) == Acceso::Permitido)
 }
 
 fn leer_permisos() -> Permisos {
     Permisos {
-        total: if casa_falsa().is_some() { Acceso::Denegado } else { permisos::acceso_total() },
+        total: if LIBRE { Acceso::Permitido } else if casa_falsa().is_some() { Acceso::Denegado } else { permisos::acceso_total() },
         carpetas: PERMISOS.iter().map(|p| Carpeta { id: p.id, nombre: p.nombre, estado: estado(p) }).collect(),
     }
 }
@@ -1042,8 +1131,8 @@ pub async fn buscar_proyectos(app: AppHandle) -> Res<Proyectos> {
                 explica.sort_unstable();
                 explica.dedup();
                 let mut avisos = p.avisos.clone();
-                if mac::en_icloud(&p.ruta) {
-                    avisos.push("Está en iCloud: también se quitará de tus otros dispositivos.".into());
+                if sistema::en_icloud(&p.ruta) {
+                    avisos.push(format!("Está en {}: también se quitará de tus otros dispositivos.", if cfg!(windows) { "OneDrive" } else { "iCloud" }));
                 }
                 ProyectoVisto {
                     id: clave(&p.ruta),
@@ -1139,7 +1228,7 @@ pub async fn buscar_duplicados(app: AppHandle) -> Res<Duplicados> {
                             donde: r.parent().map(|p| corta(&casa, p)).unwrap_or_default(),
                             modificado: c.modificado,
                             comparte: c.comparte,
-                            nube: mac::en_icloud(r),
+                            nube: sistema::en_icloud(r),
                             protegida: quien(r, &casa, &ps),
                         }
                     })
@@ -1195,7 +1284,7 @@ fn en_mapa<'a>(n: &'a mapa::Nodo, ruta: &Path) -> Option<&'a mapa::Nodo> {
 pub async fn mirar_disco(app: AppHandle, canal: Channel<u64>) -> Res<Crece> {
     aparte(move || {
         let casa = casa(&app)?;
-        let total = casa_falsa().is_none() && permisos::acceso_total() == Acceso::Permitido;
+        let total = LIBRE || casa_falsa().is_none() && permisos::acceso_total() == Acceso::Permitido;
         let mut saltar = vec![casa.join(mapa::NUBE)];
         if !total {
             saltar.extend(mapa::DELICADAS.iter().map(|r| casa.join(r)));
@@ -1221,7 +1310,10 @@ pub async fn mirar_disco(app: AppHandle, canal: Channel<u64>) -> Res<Crece> {
             let mut v = Vec::new();
             v.extend(mapa::mirar(&casa, &m).map(|n| mapa::Nodo { nombre: "Tu usuario".into(), ..n }));
             if casa_falsa().is_none() {
+                #[cfg(not(windows))]
                 v.extend(mapa::mirar(Path::new("/Applications"), &m).map(|n| mapa::Nodo { nombre: "Apps".into(), ..n }));
+                #[cfg(windows)]
+                v.extend(win::de_programas().into_iter().filter_map(|(nombre, r)| Some(mapa::Nodo { nombre: nombre.into(), ..mapa::mirar(&r, &m)? })));
             }
             fin.store(true, std::sync::atomic::Ordering::Relaxed);
             v
@@ -1229,7 +1321,7 @@ pub async fn mirar_disco(app: AppHandle, canal: Channel<u64>) -> Res<Crece> {
         let e = nucleo::espacio::espacio(&casa).map_err(|e| e.to_string())?;
         let usado = e.total.saturating_sub(e.libre);
         let mio: u64 = hijos.iter().map(|h| h.bytes).sum();
-        let mut raiz = mapa::Nodo { nombre: "Este Mac".into(), bytes: usado.max(mio), hijos, ..Default::default() };
+        let mut raiz = mapa::Nodo { nombre: EQUIPO.into(), bytes: usado.max(mio), hijos, ..Default::default() };
         raiz.hijos.push(mapa::Nodo { nombre: RESTO.into(), bytes: usado.saturating_sub(mio), ..Default::default() });
         raiz.hijos.sort_by_key(|h| std::cmp::Reverse(h.bytes));
         let ahora = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
@@ -1248,7 +1340,8 @@ pub async fn mirar_disco(app: AppHandle, canal: Channel<u64>) -> Res<Crece> {
     .await
 }
 
-const RESTO: &str = "macOS y lo demás";
+const EQUIPO: &str = if cfg!(windows) { "Este equipo" } else { "Este Mac" };
+const RESTO: &str = if cfg!(windows) { "Windows y lo demás" } else { "macOS y lo demás" };
 /// Menos que esto entre dos días es lo normal.
 const CRECE_MIN: u64 = 200_000_000;
 
@@ -1306,7 +1399,9 @@ pub fn ver_disco(app: AppHandle, id: String) -> Res<Vista> {
         .hijos
         .iter()
         .map(|h| {
-            let (explica, seccion) = if h.nombre == RESTO && h.ruta.as_os_str().is_empty() {
+            let (explica, seccion) = if h.nombre == RESTO && h.ruta.as_os_str().is_empty() && cfg!(windows) {
+                ("Windows, otros usuarios y lo que CleanBOX no puede mirar.", "")
+            } else if h.nombre == RESTO && h.ruta.as_os_str().is_empty() {
                 ("El sistema, las copias de Time Machine de este disco y lo que CleanBOX no puede mirar.", "tm")
             } else {
                 mapa::conocida(&casa, &h.ruta)
@@ -1335,26 +1430,32 @@ pub struct EnPapelera {
 
 fn mirar_papelera(casa: &Path) -> Option<Vec<papelera::Cosa>> {
     // Sin acceso total ni se intenta: macOS no pregunta, solo lo niega.
-    if casa_falsa().is_none() && permisos::acceso_total() != Acceso::Permitido {
+    if !LIBRE && casa_falsa().is_none() && permisos::acceso_total() != Acceso::Permitido {
         return None;
     }
     papelera::mirar(casa)
 }
 
 /// `None` si macOS no deja mirar dentro.
+/// En la Papelera de Windows los archivos cambian de nombre: también cuenta el que tenían.
+fn en_papelera(c: &papelera::Cosa, casa: &Path, ps: &[Proteccion]) -> Option<String> {
+    quien(&c.huella.ruta, casa, ps).or_else(|| quien(Path::new(&c.nombre), casa, ps))
+}
+
 #[tauri::command]
 pub async fn ver_papelera(app: AppHandle) -> Res<Option<Vec<EnPapelera>>> {
     aparte(move || {
         let casa = casa(&app)?;
         let ps = protecciones(&casa)?;
         let Some(v) = mirar_papelera(&casa) else { return Ok(None) };
-        let lista = v.iter().map(|c| EnPapelera { id: clave(&c.huella.ruta), nombre: c.nombre.clone(), bytes: c.bytes, protegida: quien(&c.huella.ruta, &casa, &ps) }).collect();
+        let lista = v.iter().map(|c| EnPapelera { id: clave(&c.huella.ruta), nombre: c.nombre.clone(), bytes: c.bytes, protegida: en_papelera(c, &casa, &ps) }).collect();
         *tomar(&app.state::<Vistos>().papelera)? = v.into_iter().map(|c| (clave(&c.huella.ruta), c)).collect();
         Ok(Some(lista))
     })
     .await
 }
 
+#[cfg(not(windows))]
 #[tauri::command]
 pub async fn abrir_papelera(app: AppHandle) -> Res<()> {
     aparte(move || abrir(&[&casa(&app)?.join(".Trash").to_string_lossy()])).await
@@ -1375,7 +1476,19 @@ pub async fn quitar_de_papelera(app: AppHandle, ids: Vec<String>, entiendo: bool
         anotar(&casa, Tipo::Papelera, Modo::Definitivo, &canal, |hecho| {
             for id in &ids {
                 let Some(c) = lista.remove(id) else { continue };
-                hecho(con_sistema(&casa, |s| quitar_uno(&c.nombre, &c.huella, &ps, Modo::Definitivo, s, &|r| papelera::dentro(&casa, r))))?;
+                if let Some(m) = en_papelera(&c, &casa, &ps) {
+                    hecho(omitido(&c.nombre, m))?;
+                    continue;
+                }
+                #[cfg(windows)]
+                let pareja = papelera::pareja(&c.huella.ruta);
+                let h = con_sistema(&casa, |s| quitar_uno(&c.nombre, &c.huella, &ps, Modo::Definitivo, s, &|r| papelera::dentro(&casa, r)));
+                // Sin su ficha, Windows seguiría enseñando en la Papelera algo que ya no está.
+                #[cfg(windows)]
+                if let (Estado::Hecho, Some(p)) = (h.estado, pareja) {
+                    let _ = std::fs::remove_file(p);
+                }
+                hecho(h)?;
             }
             Ok(())
         })
@@ -1405,7 +1518,7 @@ pub async fn vaciar_papelera(app: AppHandle, entiendo: bool, canal: Channel<Hech
                     nombre: "Papelera".into(),
                     bytes: antes.unwrap_or(0).saturating_sub(despues),
                     estado: if despues > 0 { Estado::Parcial } else { Estado::Hecho },
-                    motivo: (despues > 0).then(|| "Finder no ha podido quitar todo. Mira qué queda.".into()),
+                    motivo: (despues > 0).then(|| format!("{} no ha podido quitar todo. Mira qué queda.", if cfg!(windows) { "Windows" } else { "Finder" })),
                     ..Default::default()
                 },
             })

@@ -5,7 +5,7 @@ use crate::medir::medir;
 use crate::proteger::{self, Proteccion};
 use serde::{Deserialize, Serialize};
 use std::fs;
-use std::os::unix::fs::MetadataExt;
+use crate::meta::Meta;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -28,8 +28,8 @@ pub struct Huella {
 
 impl Huella {
     pub fn de(ruta: &Path) -> Option<Self> {
-        let m = fs::symlink_metadata(ruta).ok()?;
-        Some(Huella { ruta: ruta.to_path_buf(), dev: m.dev(), ino: m.ino(), version: None })
+        let (dev, ino) = crate::meta::identidad(ruta).ok()?;
+        Some(Huella { ruta: ruta.to_path_buf(), dev, ino, version: None })
     }
 
     /// Para archivos del usuario: si cambia algo después de verlo, ya no vale.
@@ -97,7 +97,17 @@ pub fn impedimento(f: &Ficha, p: &Preferencias, s: &Sistema) -> Option<String> {
     if let Some(m) = protegida(f, p) {
         return Some(m);
     }
-    (s.abierta)(&f.cerrar).map(|a| format!("{a} está abierto. Ciérralo para limpiarla."))
+    // Sin programas que cerrar no hace falta mirar cuáles hay abiertos.
+    if f.cerrar.is_empty() {
+        return None;
+    }
+    (s.abierta)(&f.cerrar).map(|a| {
+        if cfg!(windows) {
+            format!("{} está abierto ({a}). Ciérralo para limpiarla.", f.nombre)
+        } else {
+            format!("{a} está abierto. Ciérralo para limpiarla.")
+        }
+    })
 }
 
 pub fn limpiar(f: &Ficha, analizado: &[Huella], p: &Preferencias, modo: Modo, s: &Sistema) -> Hecho {
@@ -138,7 +148,7 @@ fn comprobar(f: &Ficha, h: &Huella, p: &Preferencias, s: &Sistema) -> Result<(),
         return Err(format!("La protege «{}», de tus ajustes.", x.nombre));
     }
     // Volver a sacar la lista detecta rutas ajenas al catálogo y enlaces puestos después.
-    if !f.objetivos(s.usuario, &ps).contains(&h.ruta) || !h.sigue_igual() {
+    if !f.incluye(&h.ruta, s.usuario, &ps) || !h.sigue_igual() {
         return Err("Ha cambiado desde el análisis. Analiza otra vez.".into());
     }
     proteger::revisar(&h.ruta, &ps)
@@ -183,13 +193,54 @@ fn quitar(h: &Huella, modo: Modo, s: &Sistema) -> Result<Option<Ida>, String> {
     let ruta = &h.ruta;
     match modo {
         Modo::Papelera => (s.papelera)(ruta).map(|a| (!a.as_os_str().is_empty()).then(|| Ida { de: ruta.clone(), a, ino: h.ino })),
-        // remove_dir_all no sigue enlaces simbólicos.
-        Modo::Definitivo => match fs::symlink_metadata(ruta) {
-            Ok(m) if m.is_dir() => fs::remove_dir_all(ruta),
-            Ok(_) => fs::remove_file(ruta),
-            Err(e) => Err(e),
-        }
-        .map(|()| None)
-        .map_err(|e| format!("No se pudo borrar todo: {e}")),
+        Modo::Definitivo => borrar(ruta).map(|()| None).map_err(|e| match e.raw_os_error() {
+            // Acceso denegado, en uso, bloqueado o carpeta que no queda vacía.
+            Some(5 | 32 | 33 | 145) if cfg!(windows) => "Una parte está en uso o Windows no deja quitarla. Cierra tus programas y prueba otra vez.".into(),
+            _ => format!("No se pudo borrar todo: {e}"),
+        }),
     }
+}
+
+/// remove_dir_all no sigue enlaces simbólicos.
+#[cfg(not(windows))]
+fn borrar(ruta: &Path) -> std::io::Result<()> {
+    if fs::symlink_metadata(ruta)?.is_dir() { fs::remove_dir_all(ruta) } else { fs::remove_file(ruta) }
+}
+
+/// Como remove_dir_all, pero sigue con el resto si algo está en uso, y quita también lo de solo lectura.
+/// De los enlaces y uniones quita el enlace, nunca lo que hay al otro lado. Devuelve el primer fallo.
+#[cfg(windows)]
+#[allow(clippy::permissions_set_readonly_false)]
+fn borrar(ruta: &Path) -> std::io::Result<()> {
+    use std::os::windows::fs::{FileTypeExt, OpenOptionsExt};
+    let m = fs::symlink_metadata(ruta)?;
+    if m.is_dir() {
+        // Abierta sin dejar que otros la muevan (FILE_SHARE_READ | WRITE): nadie puede poner una unión en su sitio
+        // mientras se vacía. BACKUP_SEMANTICS permite abrir carpetas y OPEN_REPARSE_POINT no sigue enlaces.
+        let fija = fs::OpenOptions::new().read(true).share_mode(0x3).custom_flags(0x0200_0000 | 0x0020_0000).open(ruta)?;
+        if !fija.metadata()?.is_dir() {
+            return Err(std::io::Error::other("ha cambiado mientras se borraba"));
+        }
+        let mut fallo = None;
+        for e in fs::read_dir(ruta)?.collect::<Vec<_>>() {
+            if let Err(e) = e.and_then(|e| borrar(&e.path())) {
+                fallo.get_or_insert(e);
+            }
+        }
+        if let Some(e) = fallo {
+            return Err(e);
+        }
+    }
+    let quita = || if m.is_dir() || m.file_type().is_symlink_dir() { fs::remove_dir(ruta) } else { fs::remove_file(ruta) };
+    quita().or_else(|e| {
+        let mut p = m.permissions();
+        if !p.readonly() || m.is_symlink() {
+            return Err(e);
+        }
+        p.set_readonly(false);
+        fs::set_permissions(ruta, p)?;
+        quita().inspect_err(|_| {
+            let _ = fs::set_permissions(ruta, m.permissions());
+        })
+    })
 }

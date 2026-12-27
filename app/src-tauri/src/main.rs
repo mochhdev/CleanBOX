@@ -7,10 +7,12 @@ use nucleo::datos::{Aspecto, Datos, Limpieza, Preferencias, Tipo};
 use nucleo::espacio::{espacio, Espacio};
 use nucleo::limpiar::{self, Hecho, Huella, Modo, Sistema};
 use nucleo::medir::medir;
-use nucleo::{desinstalar, mac, procesos, proteger as proteccion};
+#[cfg(not(windows))]
+use nucleo::desinstalar;
+use nucleo::meta::canonica;
+use nucleo::{sistema, procesos, proteger as proteccion};
 use serde::Serialize;
 use std::collections::HashMap;
-use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
@@ -51,7 +53,7 @@ struct Resultado {
 
 /// Catálogo más las carpetas que no conoce.
 fn fichas(casa: &Path) -> Vec<Ficha> {
-    let mut v = catalogo::mac();
+    let mut v = catalogo::del_equipo();
     let mut otras = catalogo::desconocidas(casa, &v);
     // Entrar en la caché de Música haría saltar el aviso de la biblioteca multimedia.
     if !secciones::puede("musica") {
@@ -68,6 +70,8 @@ struct Inicio {
     nombres: HashMap<String, String>,
     version: &'static str,
     medir: bool,
+    /// Para que la pantalla se adapte: `mac` o `windows`.
+    equipo: &'static str,
 }
 
 /// Con CLEANBOX_CASA la app trabaja en una carpeta de usuario falsa, para las pruebas.
@@ -77,7 +81,7 @@ fn casa_falsa() -> Option<PathBuf> {
 
 fn casa(app: &AppHandle) -> Res<PathBuf> {
     let c = casa_falsa().map_or_else(|| app.path().home_dir().map_err(|e| e.to_string()), Ok)?;
-    c.canonicalize().map_err(|e| e.to_string())
+    canonica(&c).map_err(|e| e.to_string())
 }
 
 fn a_papelera(casa: &Path, ruta: &Path) -> Res<PathBuf> {
@@ -93,11 +97,11 @@ fn a_papelera(casa: &Path, ruta: &Path) -> Res<PathBuf> {
         }
         return std::fs::rename(ruta, &a).map(|()| a).map_err(|e| e.to_string());
     }
-    mac::a_papelera(ruta)
+    sistema::a_papelera(ruta)
 }
 
 fn corta(casa: &Path, ruta: &Path) -> String {
-    ruta.strip_prefix(casa).map_or_else(|_| ruta.display().to_string(), |r| format!("~/{}", r.display()))
+    ruta.strip_prefix(casa).map_or_else(|_| ruta.display().to_string(), |r| format!("~{}{}", std::path::MAIN_SEPARATOR, r.display()))
 }
 
 async fn aparte<T: Send + 'static>(f: impl FnOnce() -> Res<T> + Send + 'static) -> Res<T> {
@@ -129,9 +133,10 @@ fn inicio(app: AppHandle) -> Res<Inicio> {
     Ok(Inicio {
         preferencias,
         historial: d.historial()?,
-        nombres: catalogo::mac().into_iter().map(|f| (f.id, f.nombre)).collect(),
+        nombres: catalogo::del_equipo().into_iter().map(|f| (f.id, f.nombre)).collect(),
         version: env!("CARGO_PKG_VERSION"),
         medir: std::env::var_os("CLEANBOX_MEDIR").is_some(),
+        equipo: if cfg!(windows) { "windows" } else { "mac" },
     })
 }
 
@@ -362,7 +367,11 @@ async fn proteger(app: AppHandle, una_app: bool) -> Res<Option<Protegido>> {
     app.run_on_main_thread(move || {
         let d = rfd::AsyncFileDialog::new();
         let elegir: std::pin::Pin<Box<dyn std::future::Future<Output = _> + Send>> = if una_app {
-            Box::pin(d.set_title("Elige la app que quieres proteger").set_directory("/Applications").add_filter("Apps", &["app"]).pick_file())
+            #[cfg(not(windows))]
+            let d = d.set_title("Elige la app que quieres proteger").set_directory("/Applications").add_filter("Apps", &["app"]);
+            #[cfg(windows)]
+            let d = d.set_title("Elige el programa que quieres proteger").set_directory(secciones::programas_de_64()).add_filter("Programas", &["exe"]);
+            Box::pin(d.pick_file())
         } else {
             Box::pin(d.set_title("Elige la carpeta que quieres proteger").set_show_hidden_files(true).pick_folder())
         };
@@ -377,7 +386,7 @@ async fn proteger(app: AppHandle, una_app: bool) -> Res<Option<Protegido>> {
 
 fn proteger_ruta(app: &AppHandle, ruta: &Path) -> Res<Protegido> {
     let casa = casa(app)?;
-    let ruta = ruta.canonicalize().map_err(|e| e.to_string())?;
+    let ruta = canonica(ruta).map_err(|e| e.to_string())?;
     if casa.starts_with(&ruta) {
         return Err("Eso protegería todo tu usuario y no se podría limpiar nada. Elige una carpeta más concreta.".into());
     }
@@ -420,6 +429,7 @@ fn desproteger(app: AppHandle, ruta: PathBuf) -> Res<Preferencias> {
 }
 
 /// Espera a que CleanBOX se cierre y borra las rutas que recibe. No deja ningún archivo propio.
+#[cfg(not(windows))]
 const DESPEDIDA: &str = r#"
 pid=$1; id=$2; shift 2
 while kill -0 "$pid" 2>/dev/null; do sleep 0.2; done
@@ -431,6 +441,29 @@ fi
 rm -rf -- "$@"
 "#;
 
+#[cfg(not(windows))]
+fn lanzar_despedida(casa: &Path) -> Res<()> {
+    use std::os::unix::process::CommandExt;
+    let falsa = casa_falsa().is_some();
+    let temporales = if falsa { vec![casa.join("T")] } else { desinstalar::temporales() };
+    let mut rutas = desinstalar::rastros(casa, &temporales);
+    rutas.extend(std::env::current_exe().ok().and_then(|e| desinstalar::app_de(&e)));
+    std::process::Command::new("/bin/sh")
+        .args(["-c", DESPEDIDA, "cleanbox", &std::process::id().to_string(), if falsa { "" } else { desinstalar::ID }])
+        .args(rutas)
+        .current_dir("/")
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .process_group(0)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+#[cfg(windows)]
+use secciones::lanzar_despedida;
+
 /// Quita la app y todo lo que ha guardado, y se cierra.
 #[tauri::command]
 async fn borrar_cleanbox(app: AppHandle, entiendo: bool) -> Res<()> {
@@ -441,20 +474,7 @@ async fn borrar_cleanbox(app: AppHandle, entiendo: bool) -> Res<()> {
         let casa = casa(&app)?;
         let estado = app.state::<Analisis>();
         let _nadie_mas = (estado.tomar()?, turno()?);
-        let falsa = casa_falsa().is_some();
-        let temporales = if falsa { vec![casa.join("T")] } else { desinstalar::temporales() };
-        let mut rutas = desinstalar::rastros(&casa, &temporales);
-        rutas.extend(std::env::current_exe().ok().and_then(|e| desinstalar::app_de(&e)));
-        std::process::Command::new("/bin/sh")
-            .args(["-c", DESPEDIDA, "cleanbox", &std::process::id().to_string(), if falsa { "" } else { desinstalar::ID }])
-            .args(rutas)
-            .current_dir("/")
-            .stdin(std::process::Stdio::null())
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .process_group(0)
-            .spawn()
-            .map_err(|e| e.to_string())?;
+        lanzar_despedida(&casa)?;
         app.exit(0);
         Ok(())
     })
@@ -470,6 +490,11 @@ fn marca(texto: String) {
 }
 
 fn main() {
+    // La copia que se queda un momento para borrar los datos cuando CleanBOX ya se ha cerrado.
+    #[cfg(windows)]
+    if std::env::args_os().nth(1).is_some_and(|a| a == secciones::DESPEDIDA) {
+        return secciones::despedida(std::env::args_os().nth(2).and_then(|p| p.to_str()?.parse().ok()));
+    }
     let _ = INICIO.set(Instant::now());
     #[cfg(feature = "prueba")]
     assert!(casa_falsa().is_some(), "la prueba necesita CLEANBOX_CASA");
@@ -479,13 +504,36 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             inicio, espacio_libre, analizar, preparar, limpiar_caches, excluir, aspecto, modo_inicial, vaciar_historial,
             proteger, desproteger, borrar_cleanbox, marca,
-            secciones::buscar_archivos, secciones::quitar_archivos, secciones::listar_apps, secciones::medir_apps,
-            secciones::preparar_app, secciones::desinstalar_app, secciones::programas, secciones::cerrar_programa,
-            secciones::listar_copias, secciones::borrar_copias, secciones::ver_en_finder, secciones::abrir_ajustes,
-            secciones::detalle_app, secciones::buscar_app, secciones::estado_copias, secciones::crear_copia,
-            secciones::buscar_proyectos, secciones::quitar_proyectos, secciones::buscar_duplicados, secciones::quitar_duplicados,
-            secciones::mirar_disco, secciones::ver_disco, secciones::ver_papelera, secciones::abrir_papelera, secciones::vaciar_papelera, secciones::quitar_de_papelera, secciones::medir_copias, secciones::devolver, secciones::buscar_restos, secciones::quitar_restos, secciones::buscar_virus, secciones::quitar_virus,
-            secciones::permisos, secciones::novedades, secciones::pedir_permisos, secciones::recordar_permisos,
+            secciones::buscar_archivos, secciones::quitar_archivos, secciones::listar_apps, secciones::medir_apps, secciones::preparar_app,
+            secciones::desinstalar_app, secciones::programas, secciones::cerrar_programa, secciones::ver_en_finder, secciones::abrir_ajustes,
+            secciones::detalle_app, secciones::buscar_app, secciones::buscar_proyectos, secciones::quitar_proyectos, secciones::buscar_duplicados,
+            secciones::quitar_duplicados, secciones::mirar_disco, secciones::ver_disco, secciones::ver_papelera, secciones::abrir_papelera,
+            secciones::vaciar_papelera, secciones::quitar_de_papelera, secciones::permisos, secciones::novedades, secciones::pedir_permisos,
+            secciones::recordar_permisos,
+            #[cfg(not(windows))]
+            secciones::listar_copias,
+            #[cfg(not(windows))]
+            secciones::borrar_copias,
+            #[cfg(not(windows))]
+            secciones::estado_copias,
+            #[cfg(not(windows))]
+            secciones::crear_copia,
+            #[cfg(not(windows))]
+            secciones::medir_copias,
+            #[cfg(not(windows))]
+            secciones::devolver,
+            #[cfg(not(windows))]
+            secciones::buscar_restos,
+            #[cfg(not(windows))]
+            secciones::quitar_restos,
+            #[cfg(not(windows))]
+            secciones::buscar_virus,
+            #[cfg(not(windows))]
+            secciones::quitar_virus,
+            #[cfg(windows)]
+            secciones::estado_defensa,
+            #[cfg(windows)]
+            secciones::abrir_seguridad,
             #[cfg(feature = "prueba")]
             proteger_prueba,
             #[cfg(feature = "prueba")]
@@ -494,7 +542,11 @@ fn main() {
         .on_page_load(|_vista, _carga| {
             #[cfg(feature = "prueba")]
             if _carga.event() == tauri::webview::PageLoadEvent::Finished {
-                _vista.eval(include_str!("../../../pruebas/recorrido.js")).expect("no se pudo lanzar la prueba");
+                #[cfg(not(windows))]
+                let guion = include_str!("../../../pruebas/recorrido.js");
+                #[cfg(windows)]
+                let guion = include_str!("../../../pruebas/recorrido_win.js");
+                _vista.eval(guion).expect("no se pudo lanzar la prueba");
             }
         })
         .build(tauri::generate_context!())

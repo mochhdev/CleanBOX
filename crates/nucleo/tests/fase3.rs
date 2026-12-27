@@ -1,4 +1,5 @@
 //! Proyectos, duplicados y mapa. Todo falso y en carpetas temporales.
+#![cfg(unix)]
 use nucleo::limpiar::{quitar_uno, Estado, Huella, Modo, Sistema};
 use nucleo::{duplicados, mapa, proyectos};
 use std::fs;

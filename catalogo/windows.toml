@@ -1,0 +1,290 @@
+# Una ficha por caché. Las rutas parten de la carpeta de usuario y usan «/».
+# cerrar: programas que deben estar cerrados. contenido: se vacía la carpeta, pero no se quita.
+# grupo: segura (sale marcada), decide (sin marcar) o riesgo (sin marcar, se pierden datos).
+# En los navegadores solo van las carpetas de caché de cada perfil: el perfil guarda contraseñas y sesiones.
+
+[[cache]]
+id = "chrome"
+nombre = "Google Chrome"
+grupo = "segura"
+explicacion = "Las webs cargan algo más lentas la primera vez. No cierra tus sesiones."
+etiqueta = "No pierdes datos"
+cerrar = ["chrome.exe"]
+rutas = [
+  "AppData/Local/Google/Chrome/User Data/Default/Cache",
+  "AppData/Local/Google/Chrome/User Data/Default/Code Cache",
+  "AppData/Local/Google/Chrome/User Data/Default/GPUCache",
+  "AppData/Local/Google/Chrome/User Data/Profile */Cache",
+  "AppData/Local/Google/Chrome/User Data/Profile */Code Cache",
+  "AppData/Local/Google/Chrome/User Data/Profile */GPUCache",
+  "AppData/Local/Google/Chrome/User Data/ShaderCache",
+  "AppData/Local/Google/Chrome/User Data/GrShaderCache",
+]
+
+[[cache]]
+id = "edge"
+nombre = "Microsoft Edge"
+grupo = "segura"
+explicacion = "Las webs cargan algo más lentas la primera vez. No cierra tus sesiones."
+etiqueta = "No pierdes datos"
+cerrar = ["msedge.exe"]
+rutas = [
+  "AppData/Local/Microsoft/Edge/User Data/Default/Cache",
+  "AppData/Local/Microsoft/Edge/User Data/Default/Code Cache",
+  "AppData/Local/Microsoft/Edge/User Data/Default/GPUCache",
+  "AppData/Local/Microsoft/Edge/User Data/Profile */Cache",
+  "AppData/Local/Microsoft/Edge/User Data/Profile */Code Cache",
+  "AppData/Local/Microsoft/Edge/User Data/Profile */GPUCache",
+  "AppData/Local/Microsoft/Edge/User Data/ShaderCache",
+  "AppData/Local/Microsoft/Edge/User Data/GrShaderCache",
+]
+
+[[cache]]
+id = "firefox"
+nombre = "Firefox"
+grupo = "segura"
+explicacion = "Las webs cargan algo más lentas la primera vez. No cierra tus sesiones."
+etiqueta = "No pierdes datos"
+cerrar = ["firefox.exe"]
+rutas = ["AppData/Local/Mozilla/Firefox/Profiles/*/cache2", "AppData/Local/Mozilla/Firefox/Profiles/*/startupCache"]
+
+[[cache]]
+id = "brave"
+nombre = "Brave"
+grupo = "segura"
+explicacion = "Las webs cargan algo más lentas la primera vez. No cierra tus sesiones."
+etiqueta = "No pierdes datos"
+cerrar = ["brave.exe"]
+rutas = [
+  "AppData/Local/BraveSoftware/Brave-Browser/User Data/Default/Cache",
+  "AppData/Local/BraveSoftware/Brave-Browser/User Data/Default/Code Cache",
+  "AppData/Local/BraveSoftware/Brave-Browser/User Data/Default/GPUCache",
+  "AppData/Local/BraveSoftware/Brave-Browser/User Data/Profile */Cache",
+  "AppData/Local/BraveSoftware/Brave-Browser/User Data/Profile */Code Cache",
+  "AppData/Local/BraveSoftware/Brave-Browser/User Data/Profile */GPUCache",
+  "AppData/Local/BraveSoftware/Brave-Browser/User Data/ShaderCache",
+  "AppData/Local/BraveSoftware/Brave-Browser/User Data/GrShaderCache",
+]
+
+[[cache]]
+id = "opera"
+nombre = "Opera"
+grupo = "segura"
+explicacion = "Las webs cargan algo más lentas la primera vez. No cierra tus sesiones."
+etiqueta = "No pierdes datos"
+cerrar = ["opera.exe"]
+rutas = [
+  "AppData/Local/Opera Software/Opera Stable/Cache",
+  "AppData/Local/Opera Software/Opera Stable/Default/Cache",
+  "AppData/Local/Opera Software/Opera GX Stable/Cache",
+  "AppData/Local/Opera Software/Opera GX Stable/Default/Cache",
+]
+
+[[cache]]
+id = "npm"
+nombre = "npm"
+grupo = "segura"
+explicacion = "Las próximas instalaciones se descargan de nuevo."
+etiqueta = "No pierdes datos"
+rutas = ["AppData/Local/npm-cache/_cacache"]
+
+[[cache]]
+id = "yarn"
+nombre = "Yarn"
+grupo = "segura"
+explicacion = "Las próximas instalaciones se descargan de nuevo."
+etiqueta = "No pierdes datos"
+rutas = ["AppData/Local/Yarn/Cache"]
+
+# El almacén de pnpm (AppData/Local/pnpm) no está: guarda también programas instalados con él.
+[[cache]]
+id = "descargas-programacion"
+nombre = "pip, pnpm y node-gyp"
+grupo = "segura"
+explicacion = "Las próximas instalaciones se descargan de nuevo."
+etiqueta = "No pierdes datos"
+rutas = ["AppData/Local/pip/Cache", "AppData/Local/pnpm-cache", "AppData/Local/node-gyp/Cache"]
+
+[[cache]]
+id = "gradle"
+nombre = "Gradle"
+grupo = "segura"
+explicacion = "La próxima compilación tarda más y necesita internet."
+etiqueta = "No pierdes datos"
+rutas = [".gradle/caches"]
+
+[[cache]]
+id = "go"
+nombre = "Go"
+grupo = "segura"
+explicacion = "La próxima compilación tarda más."
+etiqueta = "No pierdes datos"
+rutas = ["AppData/Local/go-build"]
+
+[[cache]]
+id = "vscode"
+nombre = "Visual Studio Code"
+grupo = "segura"
+explicacion = "Tarda algo más en abrirse la primera vez. No toca tus archivos, ajustes ni extensiones."
+etiqueta = "No pierdes datos"
+cerrar = ["Code.exe"]
+rutas = [
+  "AppData/Roaming/Code/Cache",
+  "AppData/Roaming/Code/CachedData",
+  "AppData/Roaming/Code/Code Cache",
+  "AppData/Roaming/Code/GPUCache",
+]
+
+[[cache]]
+id = "discord"
+nombre = "Discord"
+grupo = "segura"
+explicacion = "Las imágenes y los vídeos se cargan de nuevo. No cierra tu sesión."
+etiqueta = "No pierdes datos"
+cerrar = ["Discord.exe"]
+rutas = ["AppData/Roaming/discord/Cache", "AppData/Roaming/discord/Code Cache", "AppData/Roaming/discord/GPUCache"]
+
+[[cache]]
+id = "slack"
+nombre = "Slack"
+grupo = "segura"
+explicacion = "Las imágenes y los archivos se cargan de nuevo. No cierra tu sesión."
+etiqueta = "No pierdes datos"
+cerrar = ["slack.exe"]
+rutas = ["AppData/Roaming/Slack/Cache", "AppData/Roaming/Slack/Code Cache", "AppData/Roaming/Slack/GPUCache"]
+
+[[cache]]
+id = "teams"
+nombre = "Microsoft Teams"
+grupo = "segura"
+explicacion = "Tarda algo más en abrirse la primera vez. No cierra tu sesión."
+etiqueta = "No pierdes datos"
+cerrar = ["ms-teams.exe", "Teams.exe"]
+rutas = [
+  "AppData/Local/Packages/MSTeams_8wekyb3d8bbwe/LocalCache/Microsoft/MSTeams/EBWebView/WV2Profile_*/Cache",
+  "AppData/Local/Packages/MSTeams_8wekyb3d8bbwe/LocalCache/Microsoft/MSTeams/EBWebView/WV2Profile_*/Code Cache",
+  "AppData/Local/Packages/MSTeams_8wekyb3d8bbwe/LocalCache/Microsoft/MSTeams/EBWebView/WV2Profile_*/GPUCache",
+  "AppData/Roaming/Microsoft/Teams/Cache",
+  "AppData/Roaming/Microsoft/Teams/Code Cache",
+  "AppData/Roaming/Microsoft/Teams/GPUCache",
+]
+
+[[cache]]
+id = "graficos"
+nombre = "Gráficos preparados de juegos y programas"
+grupo = "segura"
+explicacion = "Los juegos pueden tardar más o ir a tirones la primera vez. Lo que esté en uso se queda."
+etiqueta = "No pierdes datos"
+rutas = [
+  "AppData/Local/D3DSCache",
+  "AppData/Local/NVIDIA/DXCache",
+  "AppData/Local/NVIDIA/GLCache",
+  "AppData/LocalLow/NVIDIA/PerDriverVersion/DXCache",
+  "AppData/Local/AMD/DxCache",
+  "AppData/Local/AMD/DxcCache",
+  "AppData/Local/AMD/GLCache",
+  "AppData/Local/AMD/VkCache",
+]
+contenido = true
+
+[[cache]]
+id = "actualizadores"
+nombre = "Actualizaciones ya descargadas"
+grupo = "segura"
+explicacion = "Cada programa descarga la suya otra vez si le hace falta."
+etiqueta = "No pierdes datos"
+rutas = ["AppData/Local/*-updater/pending", "AppData/Local/SquirrelTemp"]
+
+[[cache]]
+id = "temporales"
+nombre = "Archivos temporales"
+grupo = "decide"
+explicacion = "Los dejan los programas y los instaladores. Solo cuenta lo que lleva más de tres días sin cambiar, y lo que esté en uso se queda."
+etiqueta = "Revisa antes"
+rutas = ["AppData/Local/Temp"]
+contenido = true
+dias = 3
+
+[[cache]]
+id = "fallos"
+nombre = "Informes de fallos"
+grupo = "decide"
+explicacion = "Ayudan a investigar por qué se cerró un programa."
+etiqueta = "Pierdes informes"
+rutas = [
+  "AppData/Local/CrashDumps",
+  "AppData/Local/Microsoft/Windows/WER/ReportArchive",
+  "AppData/Local/Microsoft/Windows/WER/ReportQueue",
+]
+contenido = true
+
+[[cache]]
+id = "nuget"
+nombre = "NuGet"
+grupo = "decide"
+explicacion = "Sin internet, tus proyectos .NET pueden no compilar."
+etiqueta = "Necesita internet"
+rutas = [".nuget/packages", "AppData/Local/NuGet/v3-cache"]
+
+[[cache]]
+id = "cargo"
+nombre = "Cargo, de Rust"
+grupo = "decide"
+explicacion = "Sin internet, tus proyectos de Rust pueden no compilar."
+etiqueta = "Necesita internet"
+rutas = [".cargo/registry/cache", ".cargo/registry/src"]
+
+[[cache]]
+id = "playwright"
+nombre = "Playwright"
+grupo = "decide"
+explicacion = "Hay que reinstalar sus navegadores para las pruebas web."
+etiqueta = "Necesita internet"
+rutas = ["AppData/Local/ms-playwright"]
+
+[[cache]]
+id = "maven"
+nombre = "Maven"
+grupo = "decide"
+explicacion = "Se pierden los paquetes que instalaste a mano."
+etiqueta = "Revisa antes"
+rutas = [".m2/repository"]
+
+[[cache]]
+id = "spotify"
+nombre = "Spotify"
+grupo = "decide"
+explicacion = "La música se vuelve a cargar desde internet. También se quita la que descargaste para escuchar sin conexión."
+etiqueta = "Necesita internet"
+cerrar = ["Spotify.exe"]
+rutas = ["AppData/Local/Spotify/Storage", "AppData/Local/Spotify/Data", "AppData/Local/Spotify/Browser/Cache"]
+
+[[cache]]
+id = "ide-antiguos"
+nombre = "Versiones antiguas de JetBrains y Android Studio"
+grupo = "decide"
+explicacion = "Se pierde el historial local de esas versiones. La actual no cambia."
+etiqueta = "Revisa antes"
+rutas = [
+  "AppData/Local/JetBrains/IntelliJIdea*", "AppData/Local/JetBrains/IdeaIC*", "AppData/Local/JetBrains/PyCharm*",
+  "AppData/Local/JetBrains/WebStorm*", "AppData/Local/JetBrains/CLion*", "AppData/Local/JetBrains/DataGrip*",
+  "AppData/Local/JetBrains/Rider*", "AppData/Local/JetBrains/GoLand*", "AppData/Local/JetBrains/PhpStorm*",
+  "AppData/Local/JetBrains/RubyMine*", "AppData/Local/JetBrains/RustRover*", "AppData/Local/Google/AndroidStudio*",
+]
+versiones = "antiguas"
+cerrar = ["idea64.exe", "studio64.exe", "pycharm64.exe", "webstorm64.exe", "clion64.exe", "datagrip64.exe", "rider64.exe", "goland64.exe", "phpstorm64.exe", "rubymine64.exe", "rustrover64.exe"]
+
+[[cache]]
+id = "ide-actual"
+nombre = "JetBrains y Android Studio, versión actual"
+grupo = "riesgo"
+explicacion = "Perderías el historial local de tus proyectos y habría que volver a indexarlos."
+etiqueta = "Perderías datos"
+rutas = [
+  "AppData/Local/JetBrains/IntelliJIdea*", "AppData/Local/JetBrains/IdeaIC*", "AppData/Local/JetBrains/PyCharm*",
+  "AppData/Local/JetBrains/WebStorm*", "AppData/Local/JetBrains/CLion*", "AppData/Local/JetBrains/DataGrip*",
+  "AppData/Local/JetBrains/Rider*", "AppData/Local/JetBrains/GoLand*", "AppData/Local/JetBrains/PhpStorm*",
+  "AppData/Local/JetBrains/RubyMine*", "AppData/Local/JetBrains/RustRover*", "AppData/Local/Google/AndroidStudio*",
+]
+versiones = "actual"
+cerrar = ["idea64.exe", "studio64.exe", "pycharm64.exe", "webstorm64.exe", "clion64.exe", "datagrip64.exe", "rider64.exe", "goland64.exe", "phpstorm64.exe", "rubymine64.exe", "rustrover64.exe"]

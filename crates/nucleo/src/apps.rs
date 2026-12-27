@@ -133,7 +133,7 @@ pub fn avisos_al_cerrar() -> Vec<(Vec<String>, Vec<String>, String)> {
 /// Como la llama el sistema en su idioma: "Ajustes del Sistema".
 pub fn nombre(ruta: &Path) -> String {
     #[cfg(target_os = "macos")]
-    let n = crate::mac::nombre_visible(ruta);
+    let n = crate::sistema::nombre_visible(ruta);
     #[cfg(not(target_os = "macos"))]
     let n = ruta.file_name().unwrap_or_default().to_string_lossy().into_owned();
     n.strip_suffix(".app").map(String::from).unwrap_or(n)
@@ -152,12 +152,12 @@ fn es_app(p: &Path) -> bool {
 pub fn detalle(ruta: &Path) -> Detalle {
     let dentro = carpetas(&ruta.join("Wrapper")).into_iter().find(|p| es_app(p));
     let info = dentro.as_deref().unwrap_or(ruta);
-    let dato = |k: &str| crate::mac::info(info, k).filter(|v| !v.trim().is_empty());
+    let dato = |k: &str| crate::sistema::info(info, k).filter(|v| !v.trim().is_empty());
     Detalle {
         tipo: dato("LSApplicationCategoryType").and_then(|c| tipo(&c)),
         fabricante: dato("NSHumanReadableCopyright").and_then(|c| fabricante(&c)),
         version: dato("CFBundleShortVersionString"),
-        ultimo_uso: crate::mac::ultimo_uso(ruta),
+        ultimo_uso: crate::sistema::ultimo_uso(ruta),
     }
 }
 
@@ -204,8 +204,8 @@ pub fn fabricante(texto: &str) -> Option<String> {
 /// Las apps de iPhone instaladas en el Mac guardan sus datos en `Wrapper`.
 fn id(ruta: &Path) -> Option<String> {
     #[cfg(target_os = "macos")]
-    return crate::mac::id_de_app(ruta)
-        .or_else(|| carpetas(&ruta.join("Wrapper")).iter().filter(|p| es_app(p)).find_map(|p| crate::mac::id_de_app(p)));
+    return crate::sistema::id_de_app(ruta)
+        .or_else(|| carpetas(&ruta.join("Wrapper")).iter().filter(|p| es_app(p)).find_map(|p| crate::sistema::id_de_app(p)));
     #[cfg(not(target_os = "macos"))]
     {
         let _ = ruta;

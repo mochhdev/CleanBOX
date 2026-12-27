@@ -24,7 +24,7 @@ pub fn espacio(ruta: &Path) -> io::Result<Espacio> {
     };
     let bloque = s.f_frsize as u64;
     #[cfg(target_os = "macos")]
-    let segun_sistema = crate::mac::disponible(ruta);
+    let segun_sistema = crate::sistema::disponible(ruta);
     #[cfg(not(target_os = "macos"))]
     let segun_sistema = None;
     Ok(Espacio { total: s.f_blocks as u64 * bloque, libre: s.f_bavail as u64 * bloque, segun_sistema })

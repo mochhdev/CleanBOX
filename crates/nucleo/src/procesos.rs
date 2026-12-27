@@ -35,7 +35,7 @@ fn por_id(id: &str, procesos: &[PathBuf]) -> bool {
             procesos.iter().filter_map(|p| p.ancestors().filter(|a| a.extension().is_some_and(|e| e == "app")).last()).collect();
         apps.sort();
         apps.dedup();
-        return apps.iter().filter_map(|a| crate::mac::id_de_app(a)).any(|i| i.eq_ignore_ascii_case(id));
+        return apps.iter().filter_map(|a| crate::sistema::id_de_app(a)).any(|i| i.eq_ignore_ascii_case(id));
     }
     let _ = (id, procesos);
     false
@@ -139,7 +139,7 @@ pub fn cerrar(p: &Programa) -> bool {
     let mut pedido = false;
     #[cfg(target_os = "macos")]
     if p.es_app {
-        pedido = vivos().into_iter().filter(|&i| crate::mac::pedir_cierre(i, &p.ruta)).count() > 0;
+        pedido = vivos().into_iter().filter(|&i| crate::sistema::pedir_cierre(i, &p.ruta)).count() > 0;
     }
     if !pedido {
         for i in vivos() {

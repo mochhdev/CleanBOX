@@ -1,3 +1,4 @@
+#![cfg(unix)]
 use nucleo::permisos::{acceso_total, Estado, PERMISOS};
 
 /// Solo consulta: no puede hacer saltar ningún aviso.

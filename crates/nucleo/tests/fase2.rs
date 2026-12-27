@@ -1,4 +1,5 @@
 //! Archivos, apps, programas y copias. Todo falso y en carpetas temporales.
+#![cfg(unix)]
 use nucleo::limpiar::{quitar_uno, Estado, Hecho, Huella, Modo, Sistema};
 use nucleo::proteger::Proteccion;
 use nucleo::{apps, archivos, copias, procesos};

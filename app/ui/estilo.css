@@ -103,3 +103,9 @@ i.mios{background:var(--tinta)}i.mac{background:color-mix(in srgb,var(--tinta) 5
 .atasco,.tip{flex-direction:row;align-items:center;gap:20px;padding:18px 20px;margin-bottom:16px}.atasco{border-color:color-mix(in srgb,var(--ojo) 45%,transparent)}.atasco h2,.tip h2{margin:0 0 4px;font-size:18px;font-weight:600;color:var(--tinta)}.atasco p,.tip p{font-size:14px;color:var(--suave)}.atasco button,.tip button{flex:none}#m-crece h2{margin-top:4px}#m-crece .tam{width:80px}#historial .etiqueta{padding:7px 14px}
 #x-lista .pie{margin:-2px 0 12px;font-size:14px;color:var(--suave)}#x-lista .tarjeta+.pie{margin-top:12px}
 .tip{margin-top:16px}
+html:not([data-equipo=windows]) [data-solo=windows],[data-equipo=windows] [data-solo=mac]{display:none!important}
+/* Windows pone su propia barra: aquí sobra el hueco de los botones de Mac y la zona de arrastre. */
+[data-equipo=windows] aside{padding-top:20px}[data-equipo=windows] main>section{padding-top:28px}
+[data-equipo=windows] :is(.lista,.desliza,dialog,#d-lista){scrollbar-width:thin;scrollbar-color:var(--marco) transparent}
+[data-equipo=windows] #x-lista .tarjeta+.grupo{margin-top:16px}
+[data-equipo=windows] .fila>button{flex:none}

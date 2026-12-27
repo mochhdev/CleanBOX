@@ -1,0 +1,452 @@
+# Qué es cada programa de Windows y qué avisar al desinstalarlo o cerrarlo. No bloquean nada: solo informan.
+# [para] y [[app]]: el nombre que enseña Windows en su lista de aplicaciones, entero, o su principio si
+#   acaba en asterisco. No distingue mayúsculas. Si encajan varios en [para], vale el más largo.
+# [[cerrar]]: `programas` son los archivos, en minúsculas y sin ".exe". "python" vale también para "python3.12"
+#   e "idea" para "idea64".
+# Si no se sabe con seguridad qué hace un programa, no se pone: la app lo dice.
+
+[para]
+"Google Chrome" = "Navegador de Google para ver páginas web."
+"Microsoft Edge" = "Navegador de Microsoft para ver páginas web."
+"Microsoft Edge WebView2*" = "Pieza de Microsoft con la que muchas apps muestran sus ventanas."
+"Mozilla Firefox*" = "Navegador para ver páginas web."
+"Mozilla Maintenance Service" = "Actualiza Firefox y Thunderbird sin pedir permiso cada vez."
+"Mozilla Thunderbird*" = "Correo electrónico."
+"Brave" = "Navegador que bloquea anuncios."
+"Opera Stable*" = "Navegador para ver páginas web."
+"Opera GX*" = "Navegador para ver páginas web, pensado para jugadores."
+"Vivaldi" = "Navegador para ver páginas web."
+"Microsoft 365*" = "Word, Excel, PowerPoint y otros programas de Microsoft."
+"Microsoft Office*" = "Word, Excel, PowerPoint y otros programas de Microsoft."
+"Microsoft OneNote*" = "Cuaderno para tomar notas, de Microsoft."
+"OneNote*" = "Cuaderno para tomar notas, de Microsoft."
+"Outlook*" = "Correo y calendario de Microsoft."
+"Microsoft Teams*" = "Reuniones, clases y chat de Microsoft."
+"Microsoft Teams Meeting Add-in*" = "Añade a Outlook el botón para crear reuniones de Teams."
+"Teams Machine-Wide Installer" = "Instala Teams a cada usuario nuevo del equipo."
+"Microsoft OneDrive*" = "Guarda tus archivos en la nube de Microsoft."
+"Microsoft To Do*" = "Listas de tareas de Microsoft."
+"LibreOffice*" = "Documentos, hojas de cálculo y presentaciones, gratis."
+"Adobe Acrobat*" = "Lee, edita y firma documentos PDF."
+"Adobe Photoshop*" = "Editor de fotos profesional."
+"Adobe Illustrator*" = "Dibujo e ilustración profesional."
+"Adobe Premiere Pro*" = "Editor de vídeo profesional."
+"Adobe Creative Cloud*" = "Instala y actualiza los programas de Adobe."
+"Discord" = "Chat y voz por grupos, muy usado para jugar."
+"WhatsApp*" = "Mensajes y llamadas, conectado a tu móvil."
+"Telegram Desktop*" = "Mensajes, grupos y canales."
+"Signal" = "Mensajes privados."
+"Signal *" = "Mensajes privados."
+"Slack*" = "Chat para equipos de trabajo."
+"Skype*" = "Llamadas y videollamadas."
+"Zoom" = "Videollamadas y reuniones."
+"Zoom Workplace*" = "Videollamadas y reuniones."
+"Cisco Webex*" = "Videollamadas y reuniones."
+"Webex*" = "Videollamadas y reuniones."
+"Spotify*" = "Música y pódcast por internet."
+"iTunes" = "Música de Apple y copias de seguridad de iPhone."
+"iCloud*" = "Tus fotos y archivos de iCloud en el equipo."
+"VLC media player*" = "Reproduce casi cualquier vídeo o canción."
+"OBS Studio*" = "Graba la pantalla y retransmite en directo."
+"Audacity*" = "Graba y edita sonido."
+"GIMP*" = "Editor de fotos gratuito."
+"Inkscape*" = "Dibujo e ilustración gratuito."
+"Blender*" = "Crea modelos y animaciones 3D."
+"Paint.NET*" = "Editor de fotos sencillo."
+"Figma*" = "Diseño de pantallas y prototipos."
+"Canva*" = "Diseños, carteles y presentaciones con plantillas."
+"HandBrake*" = "Convierte vídeos de un formato a otro."
+"Steam" = "Tienda y biblioteca de juegos."
+"Epic Games Launcher" = "Tienda y biblioteca de juegos."
+"Epic Online Services" = "Lo usan juegos de Epic para jugar en línea."
+"EA app" = "Tienda y biblioteca de juegos de EA."
+"Ubisoft Connect" = "Tienda y biblioteca de juegos de Ubisoft."
+"GOG GALAXY" = "Tienda y biblioteca de juegos."
+"Battle.net" = "Tienda y biblioteca de juegos de Blizzard."
+"Riot Vanguard" = "Vigila las trampas en los juegos de Riot, como Valorant."
+"Riot Client*" = "Abre y actualiza los juegos de Riot."
+"League of Legends" = "Juego de Riot."
+"VALORANT" = "Juego de Riot."
+"Roblox Player*" = "Abre los juegos de Roblox."
+"Dropbox" = "Guarda tus archivos en la nube."
+"Google Drive" = "Tus archivos de Google Drive en el equipo."
+"Notion*" = "Notas, documentos y tareas."
+"Obsidian" = "Notas enlazadas que se guardan en tu equipo."
+"Evernote*" = "Notas guardadas en la nube."
+"Claude" = "Asistente de inteligencia artificial de Anthropic."
+"ChatGPT" = "Asistente de inteligencia artificial de OpenAI."
+"Ollama*" = "Hace funcionar modelos de inteligencia artificial en tu equipo."
+"Microsoft Visual Studio Code*" = "Editor de código de Microsoft."
+"Visual Studio Community*" = "Programa de Microsoft para crear aplicaciones."
+"Visual Studio Professional*" = "Programa de Microsoft para crear aplicaciones."
+"Visual Studio Enterprise*" = "Programa de Microsoft para crear aplicaciones."
+"Visual Studio Build Tools*" = "Herramientas de Microsoft para compilar programas."
+"Cursor*" = "Editor de código con inteligencia artificial."
+"IntelliJ IDEA*" = "Programa para escribir código, sobre todo en Java y Kotlin."
+"PyCharm*" = "Programa para escribir código en Python."
+"WebStorm*" = "Programa para crear páginas y aplicaciones web."
+"DataGrip*" = "Programa para trabajar con bases de datos."
+"CLion*" = "Programa para escribir código en C y C++."
+"JetBrains Rider*" = "Programa para escribir código en C#."
+"JetBrains Toolbox*" = "Instala y actualiza los programas de JetBrains."
+"Android Studio*" = "Programa para crear apps de Android."
+"Apache NetBeans*" = "Programa para escribir código, sobre todo en Java."
+"Notepad++*" = "Editor de texto y de código."
+"Sublime Text*" = "Editor de texto y de código."
+"Git" = "Guarda las versiones de un proyecto. Lo usan programadores."
+"Git version*" = "Guarda las versiones de un proyecto. Lo usan programadores."
+"GitHub Desktop" = "Guarda las versiones de tus proyectos en GitHub."
+"Node.js*" = "Ejecuta programas escritos en JavaScript."
+"Python 2*" = "Ejecuta programas escritos en Python."
+"Python 3*" = "Ejecuta programas escritos en Python."
+"Python Launcher*" = "Elige qué versión de Python abre cada programa."
+"Java 8*" = "Ejecuta programas escritos en Java."
+"Java(TM)*" = "Ejecuta programas escritos en Java, o sirve para crearlos."
+"Eclipse Temurin*" = "Ejecuta programas escritos en Java, o sirve para crearlos."
+"Docker Desktop*" = "Ejecuta programas y servidores en contenedores aislados. Lo usan programadores."
+"Windows Subsystem for Linux*" = "Usa Linux dentro de Windows."
+"Subsistema de Windows para Linux*" = "Usa Linux dentro de Windows."
+"Ubuntu*" = "Sistema Linux que funciona dentro de Windows."
+"Postman*" = "Prueba conexiones entre programas. Lo usan programadores."
+"PostgreSQL*" = "Base de datos. La usan otros programas y programadores."
+"MySQL Server*" = "Base de datos. La usan otros programas y programadores."
+"MySQL Workbench*" = "Programa para trabajar con bases de datos."
+"FileZilla*" = "Sube y baja archivos de un servidor."
+"PuTTY*" = "Se conecta a otros equipos escribiendo órdenes."
+"WinSCP*" = "Sube y baja archivos de un servidor."
+"Wireshark*" = "Analiza lo que pasa por una red. Lo usan informáticos."
+"Npcap" = "Deja que Wireshark y otros programas vean lo que pasa por la red."
+"Arduino IDE*" = "Programa placas Arduino."
+"Unity Hub*" = "Instala y abre Unity, para crear juegos."
+"LTspice*" = "Simula circuitos electrónicos."
+"MATLAB*" = "Cálculo y simulación para ciencia e ingeniería."
+"R for Windows*" = "Lenguaje para estadística."
+"RStudio*" = "Programa para estadística con el lenguaje R."
+"Zotero*" = "Organiza artículos y citas para trabajos académicos."
+"Mendeley*" = "Organiza artículos y citas para trabajos académicos."
+"Proton VPN*" = "VPN: conecta a internet de forma privada a través de otro servidor."
+"ProtonVPN*" = "VPN: conecta a internet de forma privada a través de otro servidor."
+"NordVPN*" = "VPN: conecta a internet de forma privada a través de otro servidor."
+"ExpressVPN*" = "VPN: conecta a internet de forma privada a través de otro servidor."
+"Surfshark*" = "VPN: conecta a internet de forma privada a través de otro servidor."
+"TunnelBear*" = "VPN: conecta a internet de forma privada a través de otro servidor."
+"OpenVPN*" = "VPN: conecta con la red de un trabajo, un centro de estudios u otro servidor."
+"WireGuard*" = "VPN: conecta con la red de un trabajo, un centro de estudios u otro servidor."
+"Cisco AnyConnect*" = "VPN: conecta con la red de tu trabajo o centro de estudios."
+"Cisco Secure Client*" = "VPN: conecta con la red de tu trabajo o centro de estudios."
+"FortiClient*" = "VPN y seguridad: conecta con la red de tu trabajo o centro de estudios."
+"GlobalProtect" = "VPN: conecta con la red de tu trabajo o centro de estudios."
+"NVIDIA Graphics Driver*" = "Controlador de la tarjeta gráfica NVIDIA."
+"NVIDIA Controlador de gráficos*" = "Controlador de la tarjeta gráfica NVIDIA."
+"NVIDIA PhysX*" = "Lo usan algunos juegos para simular movimientos."
+"NVIDIA GeForce Experience*" = "Actualiza los controladores de NVIDIA y graba partidas."
+"NVIDIA app*" = "Actualiza los controladores de NVIDIA y graba partidas."
+"AMD Software*" = "Controlador y ajustes de la tarjeta gráfica AMD."
+"AMD Chipset Software*" = "Controladores de la placa base para procesadores AMD."
+"Intel(R) Graphics Driver*" = "Controlador de los gráficos de Intel."
+"Intel(R) Chipset Device Software*" = "Controladores de la placa base para procesadores Intel."
+"Intel(R) Wireless Bluetooth*" = "Controlador del Bluetooth de Intel."
+"Realtek High Definition Audio Driver*" = "Controlador del sonido."
+"Realtek Audio Driver*" = "Controlador del sonido."
+"Microsoft Visual C++*" = "Pieza de Microsoft que necesitan muchos programas y juegos para abrirse."
+"Microsoft .NET*" = "Pieza de Microsoft que necesitan algunos programas para abrirse."
+"Microsoft Windows Desktop Runtime*" = "Pieza de Microsoft que necesitan algunos programas para abrirse."
+"Microsoft ASP.NET Core*" = "Pieza de Microsoft que necesitan algunos programas y servidores web."
+"Avast Free Antivirus" = "Antivirus."
+"AVG AntiVirus*" = "Antivirus."
+"Avira*" = "Antivirus y otras herramientas de Avira."
+"Bitdefender*" = "Antivirus."
+"ESET Security*" = "Antivirus."
+"Kaspersky*" = "Antivirus y otras herramientas de Kaspersky."
+"Malwarebytes*" = "Busca y quita programas dañinos."
+"McAfee*" = "Antivirus y otras herramientas de McAfee."
+"Norton 360*" = "Antivirus."
+"Norton Security*" = "Antivirus."
+"Panda Dome*" = "Antivirus."
+"Safe Exam Browser*" = "Bloquea el equipo durante los exámenes online."
+"LockDown Browser*" = "Bloquea el equipo durante los exámenes online."
+"Respondus LockDown Browser*" = "Bloquea el equipo durante los exámenes online."
+"SMOWL*" = "Vigila los exámenes online: comprueba quién eres y qué haces durante la prueba."
+"1Password*" = "Guarda tus contraseñas."
+"Bitwarden*" = "Guarda tus contraseñas."
+"KeePass*" = "Guarda tus contraseñas en un archivo de tu equipo."
+"7-Zip*" = "Abre y crea archivos comprimidos."
+"WinRAR*" = "Abre y crea archivos comprimidos."
+"TeamViewer*" = "Controla otro ordenador a distancia."
+"AnyDesk*" = "Controla otro ordenador a distancia."
+"VMware Workstation*" = "Usa otros sistemas dentro de Windows."
+"Oracle VM VirtualBox*" = "Usa otros sistemas dentro de Windows."
+"Oracle VirtualBox*" = "Usa otros sistemas dentro de Windows."
+"qBittorrent*" = "Descarga archivos por torrent."
+"Microsoft PowerToys*" = "Herramientas de Microsoft para sacar más partido a Windows."
+"PowerToys*" = "Herramientas de Microsoft para sacar más partido a Windows."
+"CCleaner*" = "Limpiador de otra marca."
+"CPUID CPU-Z*" = "Enseña qué piezas tiene el equipo."
+"CrystalDiskInfo*" = "Enseña el estado de los discos."
+"Everything*" = "Busca archivos por su nombre."
+"Logitech G HUB" = "Ajustes de ratones, teclados y auriculares Logitech."
+
+[[app]]
+nombre = "Docker Desktop*"
+aviso = "Puede guardar contenedores y datos de tus proyectos."
+
+[[app]]
+nombre = "Ubuntu*"
+aviso = "Al quitarlo se borran los archivos que guardes dentro de ese Linux."
+
+[[app]]
+nombre = "Microsoft OneDrive*"
+aviso = "Comprueba antes que todos tus archivos se han subido."
+
+[[app]]
+nombre = "Dropbox"
+aviso = "Comprueba antes que todos tus archivos se han subido."
+
+[[app]]
+nombre = "Google Drive"
+aviso = "Comprueba antes que todos tus archivos se han subido."
+
+[[app]]
+nombre = "Microsoft 365*"
+aviso = "Quita Word, Excel, PowerPoint y los demás a la vez. Para volver a instalarlos quizá necesites la cuenta con la licencia."
+
+[[app]]
+nombre = "Microsoft Office*"
+aviso = "Puede quitar Word, Excel, PowerPoint y los demás a la vez. Para volver a instalarlos quizá necesites la licencia."
+
+[[app]]
+nombre = "Adobe Creative Cloud*"
+aviso = "Los demás programas de Adobe la necesitan para la licencia y las actualizaciones."
+
+[[app]]
+nombre = "Steam"
+aviso = "Al quitarla se borran también los juegos instalados en su carpeta."
+
+[[app]]
+nombre = "Riot Vanguard"
+aviso = "Sin él, Valorant y otros juegos de Riot no se abren."
+
+[[app]]
+nombre = "Microsoft Edge WebView2*"
+aviso = "CleanBOX y otras apps lo necesitan para abrirse. Mejor no lo quites."
+
+[[app]]
+nombre = "Microsoft Visual C++*"
+aviso = "Si lo quitas, algunos programas y juegos pueden dejar de abrirse. Tener varias versiones es normal."
+
+[[app]]
+nombre = "Microsoft .NET*"
+aviso = "Si lo quitas, algunos programas pueden dejar de abrirse. Tener varias versiones es normal."
+
+[[app]]
+nombre = "Microsoft Windows Desktop Runtime*"
+aviso = "Si lo quitas, algunos programas pueden dejar de abrirse. Tener varias versiones es normal."
+
+[[app]]
+nombre = "NVIDIA Graphics Driver*"
+aviso = "Es un controlador: sin él, la pantalla y los juegos pueden ir mal."
+
+[[app]]
+nombre = "NVIDIA Controlador de gráficos*"
+aviso = "Es un controlador: sin él, la pantalla y los juegos pueden ir mal."
+
+[[app]]
+nombre = "AMD Software*"
+aviso = "Incluye el controlador: sin él, la pantalla y los juegos pueden ir mal."
+
+[[app]]
+nombre = "AMD Chipset Software*"
+aviso = "Son controladores: sin ellos, alguna parte del equipo puede ir mal."
+
+[[app]]
+nombre = "Intel(R)*"
+aviso = "Puede ser un controlador: sin él, alguna parte del equipo puede ir mal."
+
+[[app]]
+nombre = "Realtek*"
+aviso = "Puede ser un controlador: sin él, el sonido o la red pueden dejar de funcionar."
+
+[[app]]
+nombre = "Proton VPN*"
+aviso = "Al quitarla pierdes su conexión VPN y su configuración."
+
+[[app]]
+nombre = "ProtonVPN*"
+aviso = "Al quitarla pierdes su conexión VPN y su configuración."
+
+[[app]]
+nombre = "NordVPN*"
+aviso = "Al quitarla pierdes su conexión VPN y su configuración."
+
+[[app]]
+nombre = "OpenVPN*"
+aviso = "Al quitarla pierdes su conexión VPN y quizá su configuración."
+
+[[app]]
+nombre = "WireGuard*"
+aviso = "Al quitarla pierdes su conexión VPN y quizá su configuración."
+
+[[app]]
+nombre = "Cisco AnyConnect*"
+aviso = "Sin ella quizá no puedas entrar en la red de tu trabajo o centro de estudios."
+
+[[app]]
+nombre = "Cisco Secure Client*"
+aviso = "Sin ella quizá no puedas entrar en la red de tu trabajo o centro de estudios."
+
+[[app]]
+nombre = "FortiClient*"
+aviso = "Sin ella quizá no puedas entrar en la red de tu trabajo o centro de estudios."
+
+[[app]]
+nombre = "GlobalProtect"
+aviso = "Sin ella quizá no puedas entrar en la red de tu trabajo o centro de estudios."
+
+[[app]]
+nombre = "Avast Free Antivirus"
+aviso = "Es un antivirus. Al quitarlo, comprueba que Microsoft Defender queda activo."
+
+[[app]]
+nombre = "AVG AntiVirus*"
+aviso = "Es un antivirus. Al quitarlo, comprueba que Microsoft Defender queda activo."
+
+[[app]]
+nombre = "Bitdefender*"
+aviso = "Es un antivirus. Al quitarlo, comprueba que Microsoft Defender queda activo."
+
+[[app]]
+nombre = "ESET Security*"
+aviso = "Es un antivirus. Al quitarlo, comprueba que Microsoft Defender queda activo."
+
+[[app]]
+nombre = "Kaspersky*"
+aviso = "Es de un antivirus. Al quitarlo, comprueba que Microsoft Defender queda activo."
+
+[[app]]
+nombre = "McAfee*"
+aviso = "Es de un antivirus. Al quitarlo, comprueba que Microsoft Defender queda activo."
+
+[[app]]
+nombre = "Norton 360*"
+aviso = "Es un antivirus. Al quitarlo, comprueba que Microsoft Defender queda activo."
+
+[[app]]
+nombre = "Panda Dome*"
+aviso = "Es un antivirus. Al quitarlo, comprueba que Microsoft Defender queda activo."
+
+[[app]]
+nombre = "Safe Exam Browser*"
+aviso = "Si tu centro de estudios lo usa, lo necesitarás para los próximos exámenes."
+
+[[app]]
+nombre = "LockDown Browser*"
+aviso = "Si tu centro de estudios lo usa, lo necesitarás para los próximos exámenes."
+
+[[app]]
+nombre = "Respondus LockDown Browser*"
+aviso = "Si tu centro de estudios lo usa, lo necesitarás para los próximos exámenes."
+
+[[app]]
+nombre = "SMOWL*"
+aviso = "Si tu centro de estudios lo usa, lo necesitarás para los próximos exámenes."
+
+[[app]]
+nombre = "PostgreSQL*"
+aviso = "Puede guardar bases de datos de tus proyectos."
+
+[[app]]
+nombre = "MySQL Server*"
+aviso = "Puede guardar bases de datos de tus proyectos."
+
+[[app]]
+nombre = "Oracle V*"
+aviso = "Los sistemas que tengas dentro no se podrán abrir sin él."
+
+[[app]]
+nombre = "VMware Workstation*"
+aviso = "Los sistemas que tengas dentro no se podrán abrir sin él."
+
+# Qué pasa al cerrar un programa.
+[[cerrar]]
+programas = ["chrome", "msedge", "firefox", "brave", "opera", "vivaldi"]
+texto = "Se cierran todas sus pestañas. Lo que estés escribiendo en una web se pierde."
+
+[[cerrar]]
+programas = ["claude", "chatgpt", "codex", "opencode"]
+texto = "Se corta lo que esté respondiendo o haciendo. Tus conversaciones no se borran."
+
+[[cerrar]]
+programas = ["onedrive", "dropbox", "googledrivefs"]
+texto = "Tus archivos dejan de sincronizarse con la nube hasta que la abras."
+
+[[cerrar]]
+programas = ["protonvpn", "protonvpn.client", "nordvpn", "expressvpn", "surfshark", "tunnelbear", "openvpn", "openvpn-gui", "wireguard", "vpnui", "forticlient"]
+texto = "Puede que te desconectes de la VPN."
+
+[[cerrar]]
+programas = ["safeexambrowser", "lockdownbrowser"]
+texto = "Si estás en un examen, dejaría de vigilarlo y podría darte problemas."
+
+[[cerrar]]
+programas = ["telegram", "whatsapp", "signal", "slack", "outlook", "olk", "thunderbird"]
+texto = "Dejas de recibir sus avisos en este equipo hasta que la abras."
+
+[[cerrar]]
+programas = ["ms-teams", "teams", "zoom", "discord", "skype"]
+texto = "Si estás en una llamada, sales de ella."
+
+[[cerrar]]
+programas = ["docker desktop", "com.docker.backend"]
+texto = "Se paran los contenedores que tengas en marcha."
+
+[[cerrar]]
+programas = ["winword", "excel", "powerpnt", "msaccess", "mspub", "visio", "onenote", "notepad", "notepad++", "acrobat", "acrord32", "photoshop", "illustrator", "soffice", "soffice.bin", "ltspice"]
+texto = "Se cierran tus documentos. Si falta algo por guardar, debería preguntarte."
+
+[[cerrar]]
+programas = ["code", "cursor", "devenv", "idea", "pycharm", "webstorm", "datagrip", "clion", "rider", "studio", "netbeans", "eclipse", "sublime_text"]
+texto = "Se cierran tus proyectos y se para lo que esté compilando o ejecutando."
+
+[[cerrar]]
+programas = ["windowsterminal", "powershell", "pwsh", "cmd", "putty", "mintty"]
+texto = "Se corta todo lo que se esté ejecutando en sus ventanas."
+
+[[cerrar]]
+programas = ["taskmgr", "systemsettings", "calculatorapp"]
+texto = "No pasa nada: puedes volver a abrirla cuando quieras."
+
+[[cerrar]]
+programas = ["spotify", "vlc", "itunes"]
+texto = "Se para lo que esté sonando."
+
+[[cerrar]]
+programas = ["steam", "epicgameslauncher", "eadesktop", "galaxyclient", "battle.net", "qbittorrent"]
+texto = "Se paran las descargas hasta que la abras."
+
+[[cerrar]]
+programas = ["1password", "bitwarden", "keepass", "keepassxc"]
+texto = "Tendrás que desbloquearla cuando la vuelvas a abrir."
+
+[[cerrar]]
+programas = ["vmware", "vmware-vmx", "virtualbox", "virtualboxvm"]
+texto = "Se para el sistema que tengas abierto dentro."
+
+[[cerrar]]
+programas = ["obs", "audacity"]
+texto = "Se corta la grabación que tengas en marcha."
+
+[[cerrar]]
+programas = ["teamviewer", "anydesk"]
+texto = "Se corta la conexión con el otro ordenador."
+
+[[cerrar]]
+programas = ["node", "python", "pythonw", "java", "javaw", "dotnet", "ruby", "php", "deno", "bun"]
+texto = "Ejecuta código: puede ser un servidor o una herramienta de tus proyectos. Se para sin preguntar."
+
+[[cerrar]]
+programas = ["postgres", "mysqld", "mongod", "redis-server"]
+texto = "Es una base de datos. Los programas que la usen dejarán de funcionar hasta que la abras."
+
+[[cerrar]]
+programas = ["ollama", "ollama app", "llama-server"]
+texto = "Hace funcionar modelos de inteligencia artificial en tu equipo. Se corta lo que esté respondiendo."

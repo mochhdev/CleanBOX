@@ -1,12 +1,13 @@
 //! Carpetas de proyectos que se vuelven a crear solas: dependencias y resultados de compilar.
 //! Solo valen si al lado está el archivo que permite recrearlas.
-use crate::archivos::{banderas, PAQUETES, SIN_DESCARGAR};
+use crate::archivos::{en_la_nube, PAQUETES};
 use crate::limpiar::{sin_enlaces, Huella};
 use crate::medir::medir;
+use crate::proteger::mismo_nombre;
 use rayon::prelude::*;
 use std::fs;
 use std::io::ErrorKind;
-use std::os::unix::fs::MetadataExt;
+use crate::meta::Meta;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -31,6 +32,10 @@ const CLASES: &[Clase] = &[
     Clase { carpeta: "Pods", marcas: &["Podfile"], explica: "Se recupera con «pod install», con internet." },
 ];
 /// No son sitios de proyectos, y mirar en algunos haría saltar avisos de macOS.
+#[cfg(windows)]
+const FUERA: &[&str] =
+    &["AppData", "Videos", "Music", "Pictures", "Public", "Contacts", "Favorites", "Links", "Saved Games", "Searches", "3D Objects"];
+#[cfg(not(windows))]
 const FUERA: &[&str] = &["Library", "Applications", "Movies", "Music", "Pictures", "Public"];
 const BLOQUEOS: &[&str] = &["package-lock.json", "yarn.lock", "pnpm-lock.yaml", "bun.lock", "bun.lockb"];
 const DATOS: &[&str] = &["db", "sqlite", "sqlite3", "mdf", "realm"];
@@ -67,9 +72,9 @@ pub struct Busqueda {
 
 fn clase(ruta: &Path) -> Option<&'static Clase> {
     let (nombre, padre) = (ruta.file_name()?.to_str()?, ruta.parent()?);
-    CLASES.iter().filter(|c| c.carpeta == nombre).find(|c| {
+    CLASES.iter().filter(|c| mismo_nombre(c.carpeta, nombre)).find(|c| {
         c.marcas.iter().any(|m| match m.strip_prefix('.') {
-            Some(ext) => nombres(padre).iter().any(|n| Path::new(n).extension().is_some_and(|e| e == ext)),
+            Some(ext) => nombres(padre).iter().any(|n| Path::new(n).extension().is_some_and(|e| mismo_nombre(&e.to_string_lossy(), ext))),
             None => padre.join(m).is_file(),
         })
     })
@@ -77,7 +82,11 @@ fn clase(ruta: &Path) -> Option<&'static Clase> {
 
 /// Si el nombre es de carpeta que se genera, aunque no se sepa cómo recrearla.
 pub fn es_generada(nombre: &str) -> bool {
-    CLASES.iter().any(|c| c.carpeta == nombre)
+    CLASES.iter().any(|c| mismo_nombre(c.carpeta, nombre))
+}
+
+fn fuera(nombre: &str) -> bool {
+    FUERA.iter().any(|f| mismo_nombre(f, nombre))
 }
 
 fn nombres(dir: &Path) -> Vec<String> {
@@ -90,7 +99,7 @@ pub fn permitida(usuario: &Path, ruta: &Path) -> bool {
     let primero = dentro.iter().next().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
     dentro.iter().count() >= 3
         && !primero.starts_with('.')
-        && !FUERA.contains(&primero.as_str())
+        && !fuera(&primero)
         && sin_enlaces(usuario, ruta)
         && clase(ruta).is_some()
 }
@@ -98,10 +107,10 @@ pub fn permitida(usuario: &Path, ruta: &Path) -> bool {
 pub fn buscar(usuario: &Path) -> Busqueda {
     let (vistos, sin_permiso) = (Mutex::new(Vec::new()), Mutex::new(Vec::new()));
     let Ok(m) = fs::symlink_metadata(usuario) else { return Busqueda::default() };
-    let raices: Vec<String> = nombres(usuario).into_iter().filter(|n| !n.starts_with('.') && !FUERA.contains(&n.as_str())).collect();
+    let raices: Vec<String> = nombres(usuario).into_iter().filter(|n| !n.starts_with('.') && !fuera(n)).collect();
     raices.par_iter().for_each(|n| {
         let base = usuario.join(n);
-        if !fs::symlink_metadata(&base).is_ok_and(|x| x.is_dir() && x.dev() == m.dev() && banderas(&x) & SIN_DESCARGAR == 0) {
+        if !fs::symlink_metadata(&base).is_ok_and(|x| x.is_dir() && x.dev() == m.dev() && !en_la_nube(&x)) {
             return;
         }
         if fs::read_dir(&base).is_err_and(|e| e.kind() == ErrorKind::PermissionDenied) {
@@ -122,7 +131,7 @@ fn recorrer(dir: &Path, volumen: u64, quedan: usize, vistos: &Mutex<Vec<Proyecto
     let (mut dentro, mut generadas) = (Vec::new(), Vec::new());
     for e in lista.flatten() {
         let Ok(m) = e.metadata() else { continue };
-        if !m.is_dir() || m.dev() != volumen || banderas(&m) & SIN_DESCARGAR != 0 {
+        if !m.is_dir() || m.dev() != volumen || en_la_nube(&m) {
             continue;
         }
         let nombre = e.file_name().to_string_lossy().into_owned();
@@ -133,7 +142,7 @@ fn recorrer(dir: &Path, volumen: u64, quedan: usize, vistos: &Mutex<Vec<Proyecto
                 continue;
             }
             // "bin" o "build" sin proyecto al lado puede ser una carpeta normal del usuario.
-            if nombre == "node_modules" {
+            if mismo_nombre(&nombre, "node_modules") {
                 continue;
             }
         }
@@ -174,7 +183,7 @@ fn avisos(p: &Proyecto) -> Vec<String> {
     let mut v = Vec::new();
     for c in &p.carpetas {
         let nombre = c.huella.ruta.file_name().unwrap_or_default().to_string_lossy().into_owned();
-        if nombre == "node_modules" {
+        if mismo_nombre(&nombre, "node_modules") {
             if !BLOQUEOS.iter().any(|b| p.ruta.join(b).exists()) {
                 v.push("No guarda las versiones exactas: al instalar de nuevo podrían cambiar.".into());
             }
@@ -208,7 +217,9 @@ fn datos(dir: &Path, quedan: usize) -> Option<String> {
 fn en_git(ruta: &Path) -> bool {
     let Some(raiz) = ruta.ancestors().skip(1).find(|a| a.join(".git").is_dir()) else { return false };
     let (Ok(rel), Ok(indice)) = (ruta.strip_prefix(raiz), fs::read(raiz.join(".git/index"))) else { return false };
-    let busca = format!("{}/", rel.to_string_lossy()).into_bytes();
+    let rel = rel.to_string_lossy();
+    // Git guarda las rutas con «/» también en Windows.
+    let busca = format!("{}/", if cfg!(windows) { rel.replace('\\', "/") } else { rel.into_owned() }).into_bytes();
     // Justo antes de cada ruta van dos bytes con su longitud; así "a/bin/" no coincide con "b/a/bin/".
     indice.windows(busca.len() + 2).any(|v| v[2..] == busca[..] && !v[1].is_ascii_graphic() | (usize::from(v[1]) >= busca.len() && v[0] & 0xf0 == 0))
 }

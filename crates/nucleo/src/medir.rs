@@ -3,7 +3,7 @@
 use rayon::prelude::*;
 use std::collections::HashSet;
 use std::fs::{self, Metadata};
-use std::os::unix::fs::MetadataExt;
+use crate::meta::Meta;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::Mutex;
@@ -61,6 +61,11 @@ fn carpeta(ruta: &Path, volumen: u64, c: &Cuenta) {
         match e.and_then(|e| e.metadata().map(|m| (e, m))) {
             Ok((e, m)) if m.dev() == volumen => {
                 c.suma(&m);
+                // En Windows, listar una carpeta que está en la nube la descargaría.
+                #[cfg(windows)]
+                if crate::meta::en_la_nube(&m) {
+                    continue;
+                }
                 if m.is_dir() {
                     dentro.push(e.path());
                 }

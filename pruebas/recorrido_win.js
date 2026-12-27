@@ -1,0 +1,65 @@
+// Recorre la app en Windows como lo haría una persona. Lo lanza pruebas/recorrido_win.ps1 con un usuario falso.
+(async () => {
+  const invoca = window.__TAURI__.core.invoke;
+  const di = (t) => invoca("marca", { texto: t });
+  const q = (s) => document.querySelector(s);
+  const pausa = (n) => new Promise((r) => setTimeout(r, n));
+  const espera = async (f, que) => { for (let i = 0; i < 400; i++) { if (f()) return; await pausa(50); } throw new Error(`no llega: ${que}`); };
+  const ok = (v, que) => { if (!v) throw new Error(que); return di(`bien: ${que}`); };
+  const dialogo = () => q("#dialogo").innerText.replace(/\n+/g, " | ");
+  const texto = (s) => q(s).innerText.replace(/\n+/g, " | ");
+  const fila = (lista, t) => [...document.querySelectorAll(`${lista} .cache, ${lista} .dato`)].find((f) => f.innerText.includes(t));
+  const listo = () => espera(() => !q("#analizar").disabled && q("#lista .cache"), "análisis");
+  const abierto = (que) => espera(() => q("#dialogo").open, que);
+  const cierra = async () => { q("#d-no").click(); await pausa(150); };
+  const captura = async (n) => { await pausa(500); await di(`captura: ${n}`); await pausa(900); };
+  const pulsa = (n) => fila("#r-lista", n).querySelector("button").click();
+  const canal = () => new window.__TAURI__.core.Channel();
+  const niega = (orden, datos, que) => invoca(orden, datos).then(() => { throw new Error(que); }, (e) => di(`bien: ${e}`));
+  try {
+    await espera(() => q("#dialogo").open, "aviso de versión nueva"); await di(dialogo()); await ok(!/macOS|permiso/i.test(dialogo()), "el aviso de versión no habla de permisos"); await cierra();
+    if (!q("#lista .cache")) q("#analizar").click(); await espera(() => q("#lista .cache"), "primera caché"); await listo(); await di(texto("#lista"));
+    const visibles = [...q("#menu").children].filter((b) => b.offsetParent).map((b) => b.dataset.id).join();
+    await ok(visibles === "resumen,limpiar,archivos,apps,virus,fondo", `el menú no lleva Time Machine (${visibles})`);
+    await ok(!q(".riesgo input:checked") && !q(".decide input:checked"), "lo que tiene riesgo sale sin marcar");
+    window.contarProteccion(await invoca("proteger_prueba", { ruta: "Documents/Codex" })); await cierra(); await listo();
+    await niega("proteger_prueba", { ruta: "." }, "deja proteger todo el usuario");
+    q("[data-id=resumen]").click(); await espera(() => /2 elementos/.test(fila("#r-lista", "Papelera").innerText), "resumen"); await di(texto("#v-resumen")); await captura("resumen");
+    await ok(!fila("#r-lista", "Time Machine"), "el resumen no lleva Time Machine");
+    q("[data-id=limpiar]").click(); await captura("limpiar");
+    await ok(q("#c-npm")?.checked && q("#c-nuget") && !q("#c-nuget").checked, "marcadas solo las seguras");
+    q("#revisar").click(); await abierto("confirmación"); await di(dialogo()); await captura("confirmar"); q("#d-si").click();
+    await espera(() => /Papelera/.test(q("#d-titulo").textContent) && !/\?/.test(q("#d-titulo").textContent), "resultado"); await di(dialogo()); await cierra(); await listo();
+    await ok(!q("#c-npm") && q("#c-nuget"), "lo limpiado desaparece y lo demás sigue");
+    q("[data-modo=definitivo]").click(); q("#c-nuget").click(); q("#revisar").click(); await abierto("definitivo"); await di(dialogo());
+    await ok(/no se puede deshacer/i.test(dialogo()), "lo definitivo avisa"); q("#d-si").click(); if (/Marca la casilla/.test(dialogo())) { q("#d-ok").click(); q("#d-si").click(); }
+    await espera(() => /eliminad/.test(q("#d-titulo").textContent), "resultado definitivo"); await cierra(); await listo(); q("[data-modo=papelera]").click();
+    q("[data-id=historial]").click(); await di(texto("#historial")); await ok(!/Devolver/.test(q("#historial").innerText), "el historial no ofrece devolver"); await captura("historial");
+    q("[data-id=resumen]").click(); pulsa("Archivos grandes"); await espera(() => /Ver$/.test(fila("#r-lista", "Archivos grandes").innerText.trim()), "archivos grandes"); await ok(!q("#dialogo").open, "buscar no pide permisos"); pulsa("Archivos grandes");
+    await espera(() => q("#a-lista .cache"), "lista de archivos"); await di(texto("#a-lista"));
+    await ok(!q("#a-lista input:checked") && !fila("#a-lista", "Codex").querySelector("input"), "archivos: nada marcado y respeta lo protegido"); await captura("archivos");
+    q("[data-min='50']").click(); fila("#a-lista", "peli.mp4").querySelector("input").click(); q("#a-quitar").click(); await abierto("confirmar archivo"); q("#d-si").click();
+    await espera(() => /en la Papelera/.test(q("#d-titulo").textContent) && !/\?/.test(q("#d-titulo").textContent), "archivo en la Papelera"); await cierra(); await espera(() => !q("#a-buscar").disabled && !fila("#a-lista", "peli.mp4"), "sin la película");
+    await niega("quitar_archivos", { ids: [], modo: "definitivo", entiendo: false, canal: canal() }, "archivos sin casilla");
+    q("#v-archivos [data-modo=definitivo]").click(); fila("#a-lista", "disco.iso").querySelector("input").click(); q("#a-quitar").click(); await abierto("definitivo"); q("#d-ok").click(); q("#d-si").click(); await espera(() => /eliminados?$/.test(q("#d-titulo").textContent), "archivo eliminado"); await cierra();
+    q("[data-ver=duplicados]").click(); q("#u-buscar").click(); await espera(() => fila("#u-lista", "tema (1).bin") && !q("#u-buscar").disabled, "duplicados"); await ok(!q("#u-lista input:checked"), "duplicados: nada marcado");
+    q("#u-lista .titulo button").click(); q("#u-quitar").click(); await abierto("confirmar copia"); await di(dialogo()); q("#d-ok").click(); q("#d-si").click(); await espera(() => /eliminados?$/.test(q("#d-titulo").textContent), "copia eliminada"); await cierra();
+    q("#v-archivos [data-modo=papelera]").click(); q("[data-id=resumen]").click(); pulsa("Proyectos"); await espera(() => /Ver$/.test(fila("#r-lista", "Proyectos").innerText.trim()), "proyectos"); pulsa("Proyectos"); await espera(() => fila("#y-lista", "node_modules"), "lista de proyectos"); await di(texto("#y-lista"));
+    await ok(document.querySelectorAll("#y-lista input").length === 1, "proyectos: solo sale lo que se puede recrear"); q("#y-0").click(); q("#y-quitar").click(); await abierto("confirmar proyecto"); q("#d-si").click(); await espera(() => /en la Papelera/.test(q("#d-titulo").textContent) && !/\?/.test(q("#d-titulo").textContent), "proyecto en la Papelera"); await cierra();
+    q("[data-id=archivos]").click(); q("#v-duplicados [data-ver=mapa]").click(); q("#m-mirar").click(); await espera(() => q("#m-lista .dato"), "mapa"); await di(texto("#m-lista")); await captura("mapa");
+    q("[data-id=apps]").click(); await espera(() => fila("#p-lista", "Vieja") && !q("#p-actualizar").disabled, "apps"); await di(texto("#p-lista")); await captura("apps");
+    fila("#p-lista", "Vieja").querySelector(".quita").click(); await abierto("desinstalar"); await di(dialogo()); q("#d-si").click(); if (/Marca la casilla/.test(dialogo())) { q("#d-ok").click(); q("#d-si").click(); }
+    await espera(() => q("#d-no").offsetParent && !/\?/.test(q("#d-titulo").textContent), "resultado de desinstalar"); await di(dialogo()); await cierra(); await espera(() => !q("#p-actualizar").disabled && !fila("#p-lista", "Vieja") && fila("#p-lista", "Otra"), "lista sin Vieja"); await di("bien: desinstala solo la elegida");
+    q("[data-id=virus]").click(); await pausa(6000); await di(texto("#v-virus")); await ok(/Defender|Seguridad de Windows/.test(q("#v-virus").innerText), "virus: lleva a la seguridad de Windows"); await captura("virus");
+    q("[data-id=fondo]").click(); await espera(() => !q("#f-memoria").hidden, "memoria"); await di(texto("#v-fondo")); await ok(!/macOS|Mac\b/.test(q("#v-fondo").innerText), "memoria no habla de Mac"); await captura("memoria");
+    await niega("quitar_de_papelera", { ids: ["C:\\Windows\\win.ini"], entiendo: true, canal: canal() }, "acepta algo de fuera de la Papelera");
+    q("[data-id=limpiar]").click(); q("#v-proyectos [data-ver=papelera], #v-caches [data-ver=papelera]").click(); await espera(() => fila("#b-lista", "carpeta vieja"), "Papelera"); fila("#b-lista", "carpeta vieja").querySelector("input").click(); q("#b-quitar").click(); await abierto("eliminar de la Papelera"); q("#d-ok").click(); q("#d-si").click(); await espera(() => /eliminados?$/.test(q("#d-titulo").textContent), "eliminado"); await cierra();
+    await espera(() => !fila("#b-lista", "carpeta vieja") && fila("#b-lista", "se queda"), "quita solo lo marcado"); q("#b-vaciar").click(); await abierto("vaciar"); q("#d-ok").click(); q("#d-si").click(); await espera(() => /vaciada/.test(q("#d-titulo").textContent), "vaciada"); await cierra(); await di("bien: Papelera");
+    q("[data-id=ajustes]").click(); await captura("ajustes"); await di(texto("#v-ajustes"));
+    for (const v of document.querySelectorAll("main section, section[id^=v-]")) { v.hidden = false; }
+    const sobra = [...document.body.innerText.matchAll(/[^\n]*(macOS|Finder|Time Machine|\bMac\b|Spotlight)[^\n]*/g)].map((m) => m[0]);
+    if (sobra.length) await di(`AVISO, textos de Mac: ${sobra.join(" | ")}`);
+    q("#borrar").click(); await abierto("borrar CleanBOX"); await di(dialogo()); q("#d-si").click(); await ok(/Marca la casilla/.test(dialogo()), "borrar CleanBOX pide la casilla");
+    await di("FIN correcto"); q("#d-ok").click(); q("#d-si").click();
+  } catch (e) { await di(`FALLO: ${e.message} — ${dialogo()}`); }
+})();

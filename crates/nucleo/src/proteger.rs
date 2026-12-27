@@ -1,7 +1,7 @@
 //! Lo que el usuario ha pedido no tocar. No hay nada protegido de fábrica.
 use crate::catalogo::Ficha;
 use std::fs;
-use std::os::unix::fs::MetadataExt;
+use crate::meta::{canonica, Meta};
 use std::path::{Path, PathBuf};
 
 /// Una carpeta o app protegida. Cubre su ruta y todo lo que lleve su nombre:
@@ -16,8 +16,8 @@ pub struct Proteccion {
 
 impl Proteccion {
     pub fn de(ruta: &Path) -> Self {
-        let real = fs::canonicalize(ruta).unwrap_or_else(|_| ruta.to_path_buf());
-        let es_app = ruta.extension().is_some_and(|e| e == "app");
+        let real = canonica(ruta).unwrap_or_else(|_| ruta.to_path_buf());
+        let es_app = ruta.extension().is_some_and(|e| if cfg!(windows) { e.eq_ignore_ascii_case("exe") } else { e == "app" });
         let nombre = if es_app { ruta.file_stem() } else { ruta.file_name() };
         Proteccion {
             nombre: nombre.unwrap_or_default().to_string_lossy().into_owned(),
@@ -31,24 +31,48 @@ impl Proteccion {
     }
 
     fn cubre_ruta(&self, ruta: &Path, usuario: &Path) -> bool {
-        let real = fs::canonicalize(ruta).unwrap_or_else(|_| ruta.to_path_buf());
-        real.starts_with(&self.ruta)
-            || self.ruta.starts_with(&real)
-            || ruta.strip_prefix(usuario).unwrap_or(ruta).iter().any(|t| self.cubre_nombre(&t.to_string_lossy()))
+        let real = llana(&canonica(ruta).unwrap_or_else(|_| ruta.to_path_buf()));
+        let (mia, ruta, usuario) = (llana(&self.ruta), llana(ruta), llana(usuario));
+        real.starts_with(&mia)
+            || mia.starts_with(&real)
+            || ruta.strip_prefix(&usuario).unwrap_or(&ruta).iter().any(|t| self.cubre_nombre(&t.to_string_lossy()))
     }
 
     fn cubre_ficha(&self, f: &Ficha) -> bool {
-        f.nombre.eq_ignore_ascii_case(&self.nombre) || f.cerrar.iter().any(|a| a.eq_ignore_ascii_case(&self.nombre))
+        f.nombre.eq_ignore_ascii_case(&self.nombre) || f.cerrar.iter().any(|a| sin_exe(a).eq_ignore_ascii_case(&self.nombre))
     }
 }
 
 #[cfg(target_os = "macos")]
 fn id(app: &Path) -> Option<String> {
-    crate::mac::id_de_app(app)
+    crate::sistema::id_de_app(app)
 }
-#[cfg(not(target_os = "macos"))]
+/// En Windows los programas no tienen identificador: vale el nombre del ejecutable.
+#[cfg(windows)]
+fn id(app: &Path) -> Option<String> {
+    app.file_stem().map(|n| n.to_string_lossy().into_owned())
+}
+#[cfg(not(any(target_os = "macos", windows)))]
 fn id(_: &Path) -> Option<String> {
     None
+}
+
+/// La ruta lista para comparar: en Windows las mayúsculas dan igual.
+pub(crate) fn llana(r: &Path) -> PathBuf {
+    if cfg!(windows) { PathBuf::from(r.to_string_lossy().to_lowercase()) } else { r.to_path_buf() }
+}
+
+/// Lo mismo para un nombre suelto.
+pub(crate) fn mismo_nombre(a: &str, b: &str) -> bool {
+    if cfg!(windows) { a.to_lowercase() == b.to_lowercase() } else { a == b }
+}
+
+/// "chrome.exe" -> "chrome", solo en Windows.
+fn sin_exe(n: &str) -> &str {
+    match n.rsplit_once('.') {
+        Some((antes, fin)) if cfg!(windows) && fin.eq_ignore_ascii_case("exe") => antes,
+        _ => n,
+    }
 }
 
 /// `nombre` dentro de `texto` como palabra completa, sin distinguir mayúsculas.

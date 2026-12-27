@@ -1,6 +1,11 @@
 // Solo lectura: qué copias de Time Machine hay, cuánto ocupa cada una y cuál es la base de la próxima.
+#[cfg(unix)]
 use nucleo::copias::{self, liberan, ocupan};
+#[cfg(unix)]
 use std::{path::Path, time::Instant};
+#[cfg(windows)]
+fn main() {}
+#[cfg(unix)]
 fn main() {
     let t = Instant::now();
     let v = copias::numeros(Path::new(copias::DISKUTIL));

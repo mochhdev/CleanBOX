@@ -1,10 +1,11 @@
 //! Qué ocupa el disco, carpeta a carpeta. Solo mira: aquí no se borra nada.
-use crate::archivos::{banderas, BIBLIOTECAS, PAQUETES, SIN_DESCARGAR};
+use crate::archivos::{en_la_nube, BIBLIOTECAS, PAQUETES};
 use crate::datos::Foto;
+use crate::proteger::{llana, mismo_nombre};
 use rayon::prelude::*;
 use std::collections::HashSet;
 use std::fs;
-use std::os::unix::fs::MetadataExt;
+use crate::meta::Meta;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::Mutex;
@@ -36,9 +37,13 @@ pub fn mirar(ruta: &Path, m: &Mirada) -> Option<Nodo> {
     Some(carpeta(ruta, meta.dev(), m, &duros))
 }
 
+fn se_salta(ruta: &Path, m: &Mirada) -> bool {
+    m.saltar.iter().any(|s| s == ruta || (cfg!(windows) && s.as_os_str().eq_ignore_ascii_case(ruta)))
+}
+
 fn carpeta(ruta: &Path, volumen: u64, m: &Mirada, duros: &Mutex<HashSet<u64>>) -> Nodo {
     let mut yo = Nodo { nombre: ruta.file_name().unwrap_or_default().to_string_lossy().into_owned(), ruta: ruta.to_path_buf(), ..Default::default() };
-    if m.saltar.iter().any(|s| s == ruta) {
+    if se_salta(ruta, m) {
         yo.sin_medir = true;
         return yo;
     }
@@ -50,7 +55,7 @@ fn carpeta(ruta: &Path, volumen: u64, m: &Mirada, duros: &Mutex<HashSet<u64>>) -
     for e in lista.flatten() {
         let Ok(x) = e.metadata() else { continue };
         // Entrar en algo que está en la nube lo descargaría.
-        if x.dev() != volumen || banderas(&x) & SIN_DESCARGAR != 0 {
+        if x.dev() != volumen || en_la_nube(&x) {
             continue;
         }
         if x.is_dir() {
@@ -69,7 +74,7 @@ fn carpeta(ruta: &Path, volumen: u64, m: &Mirada, duros: &Mutex<HashSet<u64>>) -
     m.vistos.fetch_add(yo.bytes, Relaxed);
     let hijas: Vec<Nodo> = dentro.par_iter().map(|d| carpeta(d, volumen, m, duros)).collect();
     yo.bytes += hijas.iter().map(|h| h.bytes).sum::<u64>();
-    yo.hijos.extend(hijas.into_iter().filter(|h| h.bytes >= MINIMO || (h.sin_medir && m.saltar.contains(&h.ruta))));
+    yo.hijos.extend(hijas.into_iter().filter(|h| h.bytes >= MINIMO || (h.sin_medir && se_salta(&h.ruta, m))));
     yo.hijos.sort_by(|a, b| b.bytes.cmp(&a.bytes).then_with(|| a.nombre.cmp(&b.nombre)));
     let ext = ruta.extension().map(|x| x.to_string_lossy().to_lowercase()).unwrap_or_default();
     if PAQUETES.contains(&ext.as_str()) || BIBLIOTECAS.contains(&ext.as_str()) {
@@ -120,17 +125,69 @@ pub fn crecido<'a>(raices: &'a [Nodo], antes: &Foto, minimo: u64) -> Vec<(&'a No
     v
 }
 
+/// Windows no avisa al mirar carpetas del usuario.
+#[cfg(windows)]
+pub const DELICADAS: &[&str] = &[];
+#[cfg(windows)]
+pub const MULTIMEDIA: &[&str] = &[];
+/// iCloud para Windows. En OneDrive sí se entra: lo que solo está en la nube se reconoce y no se abre.
+#[cfg(windows)]
+pub const NUBE: &str = "iCloudDrive";
+
 /// Carpetas del usuario que macOS protege con un aviso propio. Sin acceso total no se entra.
+#[cfg(not(windows))]
 pub const DELICADAS: &[&str] = &[
     "Library/Containers", "Library/Group Containers", "Library/Mobile Documents", "Library/Calendars", "Library/Reminders",
     "Library/Application Support/AddressBook", "Library/Application Support/MobileSync", "Library/Mail", "Library/Messages", "Library/Safari", "Pictures", ".Trash",
 ];
 /// Lo mismo, con el permiso de la biblioteca multimedia.
+#[cfg(not(windows))]
 pub const MULTIMEDIA: &[&str] = &["Music", "Movies/TV", "Library/Caches/com.apple.Music"];
 /// Discos en la nube: ni con acceso total, porque leerlos puede descargarlos.
+#[cfg(not(windows))]
 pub const NUBE: &str = "Library/CloudStorage";
 
 /// (carpeta del usuario, qué es, sección de CleanBOX que la limpia)
+#[cfg(windows)]
+const CONOCIDAS: &[(&str, &str, &str)] = &[
+    ("AppData", "Datos de tus programas. No borres nada de aquí a mano.", ""),
+    ("AppData/Local", "Datos y cachés de tus programas en este equipo. Una parte se puede limpiar.", "caches"),
+    ("AppData/LocalLow", "Datos de algunos programas y juegos.", ""),
+    ("AppData/Roaming", "Lo que guarda cada programa. Suele tener datos tuyos.", ""),
+    ("AppData/Local/Temp", "Archivos temporales de tus programas.", "caches"),
+    ("AppData/Local/Packages", "Datos de las apps de Microsoft Store, cada una en su carpeta.", ""),
+    ("AppData/Local/Programs", "Programas instalados solo para ti. Se quitan desinstalándolos.", ""),
+    ("AppData/Local/Android", "Herramientas de Android Studio. Se quitan desde el propio Android Studio, en SDK Manager.", ""),
+    (".android", "Móviles simulados de Android Studio. Se quitan en Device Manager.", ""),
+    ("AppData/Local/Docker", "Datos de Docker, con tus contenedores. Se limpian desde el propio Docker.", ""),
+    ("AppData/Local/npm-cache", "Paquetes de npm ya descargados.", "caches"),
+    ("AppData/Local/D3DSCache", "Gráficos ya preparados de juegos y programas.", "caches"),
+    ("AppData/Local/CrashDumps", "Informes de programas que fallaron.", "caches"),
+    ("AppData/Local/ms-playwright", "Navegadores de Playwright para pruebas web.", "caches"),
+    (".cache", "Cachés de programas de Terminal.", ""),
+    (".nuget", "Paquetes de .NET ya descargados.", "caches"),
+    (".gradle", "Descargas y cachés de Gradle.", "caches"),
+    (".m2", "Paquetes de Maven ya descargados.", "caches"),
+    (".vscode", "Extensiones de Visual Studio Code. Se quitan desde ahí.", ""),
+    (".rustup", "Herramientas de Rust.", ""),
+    (".cargo", "Paquetes de Rust.", "caches"),
+    ("AppData/Roaming/Claude", "Datos de la app Claude, incluidas tus sesiones.", ""),
+    ("AppData/Roaming/Code", "Datos de Visual Studio Code.", ""),
+    ("AppData/Roaming/Apple Computer/MobileSync", "Copias de tu iPhone. Se borran desde iTunes.", ""),
+    ("Apple/MobileSync", "Copias de tu iPhone. Se borran desde iTunes o Dispositivos Apple.", ""),
+    ("OneDrive", "Tu OneDrive. Aquí solo cuenta lo que está descargado en este equipo.", ""),
+];
+
+/// Las del disco del sistema, fuera del usuario.
+#[cfg(windows)]
+const DEL_SISTEMA: &[(&str, &str)] = &[
+    ("Program Files", "Programas instalados. Se quitan desinstalándolos, no borrando su carpeta."),
+    ("Program Files (x86)", "Programas instalados. Se quitan desinstalándolos, no borrando su carpeta."),
+    ("ProgramData", "Datos que comparten los programas. No borres nada de aquí a mano."),
+    ("Windows", "El propio Windows. No borres nada de aquí a mano."),
+];
+
+#[cfg(not(windows))]
 const CONOCIDAS: &[(&str, &str, &str)] = &[
     ("Library", "Datos de tus apps. No borres nada de aquí a mano.", ""),
     ("Library/Android", "Herramientas de Android Studio. Se quitan desde el propio Android Studio, en SDK Manager.", ""),
@@ -160,8 +217,19 @@ const CONOCIDAS: &[(&str, &str, &str)] = &[
 ];
 
 pub fn conocida(usuario: &Path, ruta: &Path) -> (&'static str, &'static str) {
-    if ruta.file_name().and_then(|n| n.to_str()).is_some_and(|n| n == "node_modules") && crate::proyectos::permitida(usuario, ruta) {
+    if ruta.file_name().and_then(|n| n.to_str()).is_some_and(|n| mismo_nombre(n, "node_modules")) && crate::proyectos::permitida(usuario, ruta) {
         return ("Dependencias de un proyecto. Se pueden recuperar.", "proyectos");
     }
-    ruta.strip_prefix(usuario).ok().and_then(|r| CONOCIDAS.iter().find(|c| Path::new(c.0) == r)).map_or(("", ""), |c| (c.1, c.2))
+    #[cfg(windows)]
+    {
+        if crate::archivos::carpetas(usuario).iter().any(|(c, _)| llana(c) == llana(ruta)) {
+            return ("", "archivos");
+        }
+        if ruta.parent().is_some_and(|p| p.parent().is_none()) {
+            let n = ruta.file_name().unwrap_or_default().to_string_lossy();
+            return DEL_SISTEMA.iter().find(|c| mismo_nombre(c.0, &n)).map_or(("", ""), |c| (c.1, ""));
+        }
+    }
+    let (ruta, usuario) = (llana(ruta), llana(usuario));
+    ruta.strip_prefix(&usuario).ok().and_then(|r| CONOCIDAS.iter().find(|c| llana(Path::new(c.0)) == r)).map_or(("", ""), |c| (c.1, c.2))
 }

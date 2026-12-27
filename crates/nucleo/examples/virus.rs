@@ -1,6 +1,11 @@
 // Solo lectura: qué diría el buscador en este equipo y cuánto tarda.
+#[cfg(unix)]
 use nucleo::{procesos, virus};
+#[cfg(unix)]
 use std::{path::PathBuf, sync::atomic::AtomicU64, time::Instant};
+#[cfg(windows)]
+fn main() {}
+#[cfg(unix)]
 fn main() {
     let casa = PathBuf::from(std::env::var("HOME").unwrap());
     let t = Instant::now();

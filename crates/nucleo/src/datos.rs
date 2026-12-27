@@ -118,7 +118,8 @@ pub struct Datos(PathBuf);
 
 impl Datos {
     pub fn en(usuario: &Path) -> Self {
-        Datos(usuario.join("Library/Application Support").join(crate::desinstalar::ID))
+        let datos = if cfg!(windows) { "AppData/Roaming" } else { "Library/Application Support" };
+        Datos(usuario.join(datos).join(crate::desinstalar::ID))
     }
 
     pub fn preferencias(&self) -> Result<Preferencias, String> {
@@ -195,10 +196,28 @@ impl Datos {
             let mut f = fs::File::create(&nuevo)?;
             f.write_all(&serde_json::to_vec_pretty(v)?)?;
             f.sync_all()?;
-            fs::rename(nuevo, self.0.join(nombre))
+            drop(f);
+            sustituir(&nuevo, &self.0.join(nombre))
         };
         escribir().map_err(|e| format!("No se puede guardar {nombre}: {e}"))
     }
+}
+
+#[cfg(not(windows))]
+fn sustituir(nuevo: &Path, viejo: &Path) -> std::io::Result<()> {
+    fs::rename(nuevo, viejo)
+}
+
+/// El antivirus puede tener el archivo abierto un instante. Si no se logra, el viejo sigue entero.
+#[cfg(windows)]
+fn sustituir(nuevo: &Path, viejo: &Path) -> std::io::Result<()> {
+    for _ in 0..5 {
+        if fs::rename(nuevo, viejo).is_ok() {
+            return Ok(());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(60));
+    }
+    fs::rename(nuevo, viejo)
 }
 
 #[cfg(test)]

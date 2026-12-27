@@ -42,5 +42,5 @@ pub fn temporales() -> Vec<PathBuf> {
 #[cfg(target_os = "macos")]
 pub fn app_de(ejecutable: &Path) -> Option<PathBuf> {
     let app = ejecutable.ancestors().find(|p| p.extension().is_some_and(|e| e == "app"))?;
-    (crate::mac::id_de_app(app)? == ID).then(|| app.to_path_buf())
+    (crate::sistema::id_de_app(app)? == ID).then(|| app.to_path_buf())
 }

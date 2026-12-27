@@ -389,8 +389,10 @@ dependencies = [
  "nucleo",
  "rfd",
  "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2344,6 +2346,7 @@ dependencies = [
  "serde",
  "serde_json",
  "toml",
+ "windows-sys 0.61.2",
  "yara-x",
 ]
 
